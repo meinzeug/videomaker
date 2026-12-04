@@ -81,8 +81,9 @@ Ziel ist ein gemeinsamer Produktionsablauf für mehrere Plattformen, etwa YouTub
 
 1. **KI-Redaktion:** relevante Themen sammeln, Quellen prüfen und einen Vorschlag für Kanal und Format vorbereiten.
 2. **Geführter Dreh:** fertiges Skript in den Teleprompter laden, klares Startsignal geben und die Aufnahme dem Beitrag zuordnen.
-3. **Fertiges Video:** die Aufnahme schneiden und je nach Kanal exportieren, ergänzt um Untertitel, Titel, Beschreibung und Cover. Originalmaterial bleibt erhalten.
-4. **Veröffentlichung:** Plattformen mit unterstützter Schnittstelle anbinden. Wo ein API-Upload nicht möglich ist, bleiben fertige Datei und Metadaten zum manuellen Upload verfügbar.
+3. **OBS-Szenenlayouts und Overlays:** kanalbezogene Vorlagen für 9:16 und 16:9 erzeugen, etwa Moderation, Beitragseinblendung und Intro/Outro. Logo, Farben und Bauchbinden sind austauschbar. Erst in einer Vorschau prüfen; nur eigene Videomaker-Szenen verwalten und vorhandene OBS-Szenen nicht überschreiben.
+4. **Fertiges Video:** die Aufnahme schneiden und je nach Kanal exportieren, ergänzt um Untertitel, Titel, Beschreibung und Cover. Originalmaterial bleibt erhalten.
+5. **Veröffentlichung:** Plattformen mit unterstützter Schnittstelle anbinden. Wo ein API-Upload nicht möglich ist, bleiben fertige Datei und Metadaten zum manuellen Upload verfügbar.
 
 Heute verfügbar sind der geführte Browser-Dreh mit Countdown und automatischem Speichern nach dem Stopp sowie der Format-Export im Editor. OBS ist separat steuerbar und speichert weiterhin lokal. Automatische Themenplanung, KI-Schnitt, Untertitel und Veröffentlichung sind noch nicht aktiv.
 
