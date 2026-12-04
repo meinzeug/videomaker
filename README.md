@@ -1,6 +1,19 @@
 # Kontrakurs Studio
 
-Geschütztes Dashboard für Webrecherche, YouTube-Skripte und Teleprompter. Next.js, SQLite und OpenRouter; die Suche verwendet das OpenRouter-Servertool `openrouter:web_search` ohne feste Domainliste. Das Modell kann mehrere Suchanfragen durchführen. Recherchierte Links und Veröffentlichungsdaten müssen vor der Veröffentlichung redaktionell überprüft werden. Suchergebnisse sind durch die jeweilige Suchmaschine und deren Index begrenzt.
+Videomaker ist das Hauptprojekt für Recherche, Skripte und Videoproduktion. Das geschützte Web-Dashboard heißt **Kontrakurs Studio**; die zugehörige Android-App ist [KontraPrompter](https://github.com/meinzeug/kontraprompter). Next.js, SQLite und OpenRouter; die Suche verwendet das OpenRouter-Servertool `openrouter:web_search` ohne feste Domainliste. Das Modell kann mehrere Suchanfragen durchführen. Recherchierte Links und Veröffentlichungsdaten müssen vor der Veröffentlichung redaktionell überprüft werden. Suchergebnisse sind durch die jeweilige Suchmaschine und deren Index begrenzt.
+
+## Aktueller Funktionsumfang
+
+| Bereich | Was im Web-Dashboard vorhanden ist |
+| --- | --- |
+| Redaktion | Webrecherche mit Quellen, News-Paket-Archiv, manuelle Skripte und KI-Skriptentwürfe. |
+| KI-Chat | Separater Chat je News-Paket bzw. Skript. Er kann online suchen und Seiten abrufen; im Skript-Chat stehen bei Bedarf hinterlegte Quellen und Kanalvorgaben als Kontext bereit. Antworten vor Veröffentlichung redaktionell prüfen. |
+| Produktion | Browser-Teleprompter mit manuellem und sprachgeführtem Modus, Aufnahme im Browser sowie Bild- und Thumbnail-Vorschläge. |
+| Videoeditor | Gespeicherte Aufnahme als MP4-Ausschnitt exportieren, ohne das Original zu verändern. |
+| Kanäle | Skripte mehreren Kanälen zuordnen. Das veröffentlicht noch keine Inhalte auf den Plattformen. |
+| Finanzen | Vorläufige Einnahmen-/Ausgabenerfassung sowie separates Buchungsjournal; kein vollständiger Jahresabschluss. |
+
+Die **OBS-Fernsteuerung für Ubuntu** ist noch nicht auf diesem Stand enthalten. Vorhandene Kamera-Fernsteuerungsfunktionen im Quellcode sind nicht mit einer Produktivfreigabe gleichzusetzen.
 
 ## Einrichtung
 
