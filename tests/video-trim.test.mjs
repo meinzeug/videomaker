@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseTrimRange,parseTrimProbe,isTrimComplete} from '../lib/video-trim.ts';
+import {parseTrimRange,parseTrimProbe,isTrimComplete,parseTrimExport,trimExportArgs,matchesTrimExport} from '../lib/video-trim.ts';
 test('trim validates finite, ordered and bounded timestamps',()=>{
  assert.deepEqual(parseTrimRange({start:1.25,end:3.5}),{start:1.25,end:3.5});
  assert.deepEqual(parseTrimRange({start:1.0004,end:1.1004}),{start:1,end:1.1});
@@ -22,4 +22,17 @@ test('probe rejects missing video, oversized video and excessive frame rate',()=
  assert.throws(()=>parseTrimProbe(json(null)));
  assert.throws(()=>parseTrimProbe(json({codec_type:'video',width:8000,height:4000})));
  assert.throws(()=>parseTrimProbe(json({codec_type:'video',width:320,height:240,avg_frame_rate:'121/1'})));
+});
+
+test('export presets are allowlisted and preserve the original default',()=>{
+ assert.deepEqual(parseTrimExport({start:0,end:2}),{start:0,end:2,preset:'original'});
+ assert.deepEqual(trimExportArgs('original'),[]);
+ for(const preset of [null,1,{},'unknown','scale=-1:-1;movie=/tmp/source'])assert.throws(()=>parseTrimExport({start:0,end:2,preset}));
+ for(const [preset,frame] of [['vertical',{width:1080,height:1920}],['landscape',{width:1920,height:1080}]]){
+  assert.equal(parseTrimExport({start:0,end:2,preset}).preset,preset);
+  assert.match(trimExportArgs(preset)[1],new RegExp(`pad=${frame.width}:${frame.height}:`));
+  assert.equal(matchesTrimExport(preset,{...frame,squarePixels:true}),true);
+  assert.equal(matchesTrimExport(preset,{...frame,squarePixels:false}),false);
+  assert.equal(matchesTrimExport(preset,{...frame,height:frame.height-2,squarePixels:true}),false);
+ }
 });

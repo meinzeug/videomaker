@@ -3,7 +3,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Clapperboard,Download,Play,Scissors} from 'lucide-react';
 import type {Project} from './studio-types';
-import {MAX_TRIM_SECONDS,MIN_TRIM_SECONDS,parseTrimRange} from '@/lib/video-trim';
+import {MAX_TRIM_SECONDS,MIN_TRIM_SECONDS,parseTrimRange,type TrimExportPreset} from '@/lib/video-trim';
 
 type Recording={id:string;created_at:string;mime:string;size:number};
 const seconds=(value:number)=>{
@@ -19,6 +19,7 @@ export default function VideoEditor({projects,initialProjectId}:{projects:Projec
  const [recordingId,setRecordingId]=useState('');
  const [duration,setDuration]=useState(0),[start,setStart]=useState(0),[end,setEnd]=useState(0);
  const [position,setPosition]=useState(0);
+ const [preset,setPreset]=useState<TrimExportPreset>('original');
  const [previewing,setPreviewing]=useState(false),[working,setWorking]=useState(false),[refreshing,setRefreshing]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[durationNotice,setDurationNotice]=useState('');
  const video=useRef<HTMLVideoElement>(null);
  const probingDuration=useRef(false),durationInitialized=useRef(false),probeTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -62,12 +63,12 @@ export default function VideoEditor({projects,initialProjectId}:{projects:Projec
   setWorking(true);setError('');setNotice('');
   let savedId='';
   try {
-   const response=await fetch(`${source}/trim`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({start,end})});
+   const response=await fetch(`${source}/trim`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({start,end,preset})});
    const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(data?.error||'Der Schnitt konnte nicht erstellt werden.');
    if(typeof data?.id!=='string')throw new TypeError('missing result');
    savedId=data.id;
    const refreshed=await fetch(base,{cache:'no-store'});const list=await refreshed.json();if(!refreshed.ok)throw new Error('Der Schnitt wurde gespeichert, aber die Liste konnte nicht aktualisiert werden.');
-   setRecordings(list.recordings);setDuration(0);setPreviewing(false);setRecordingId(savedId);setNotice('Schnitt als neue Aufnahme gespeichert. Das Original bleibt erhalten.');
+   setRecordings(list.recordings);setDuration(0);setPreviewing(false);setRecordingId(savedId);setNotice(`${preset==='original'?'Schnitt':preset==='vertical'?'Hochformat':'Querformat'} als neue MP4-Aufnahme gespeichert. Das Original bleibt erhalten.`);
   } catch(e){setError(savedId?'Der Schnitt wurde gespeichert, aber die Liste konnte nicht aktualisiert werden. Bitte aktualisiere die Aufnahmen.':e instanceof TypeError?'Die Verbindung wurde unterbrochen. Bitte prüfe die Aufnahmen des Projekts, bevor du den Schnitt erneut startest.':e instanceof Error?e.message:'Der Schnitt konnte nicht erstellt werden.');}
   finally{setWorking(false);}
  }
@@ -117,11 +118,18 @@ export default function VideoEditor({projects,initialProjectId}:{projects:Projec
     <input aria-label="Ende in Sekunden" aria-describedby="trim-range-status" aria-invalid={duration>0&&!valid} type="number" min="0" max={duration||undefined} step="0.001" disabled={!duration||working||refreshing} value={Number.isFinite(end)?end:''} onChange={e=>setEnd(e.target.valueAsNumber)}/>
     <p className="editor-duration" id="trim-range-status" aria-live="polite">Ausschnitt: <strong>{valid?seconds(end-start):duration>0&&duration<MIN_TRIM_SECONDS?'Aufnahme ist kürzer als 0,1 Sekunden':'Bitte gültigen Bereich wählen'}</strong>{duration>0&&` · Gesamtlänge ${seconds(duration)}`}</p>
     <button type="button" className="secondary-action" disabled={!valid||working||refreshing} onClick={playRange}><Play size={16}/> Ausschnitt ansehen</button>
-    <button type="button" className="primary" disabled={!valid||working||refreshing} onClick={()=>void render()}><Scissors size={16}/>{working?'Video wird geschnitten …':'Schnitt speichern'}</button>
+    <label htmlFor="trim-format">Exportformat</label>
+    <select id="trim-format" value={preset} onChange={event=>setPreset(event.target.value as TrimExportPreset)} disabled={working||refreshing} aria-describedby="trim-format-hint">
+     <option value="original">Originalformat</option>
+     <option value="vertical">Hochformat 9:16 · 1080 × 1920</option>
+     <option value="landscape">Querformat 16:9 · 1920 × 1080</option>
+    </select>
+    <p className="editor-hint" id="trim-format-hint">Das gesamte Bild bleibt sichtbar. Je nach Ausgangsformat entstehen schwarze Ränder. Die Vorschau zeigt das Originalbild.</p>
+    <button type="button" className="primary" disabled={!valid||working||refreshing} onClick={()=>void render()}><Scissors size={16}/>{working?'MP4 wird erstellt …':'MP4 speichern'}</button>
     {working&&<p role="status">Die Verarbeitung läuft auf dem Server und kann einige Minuten dauern.</p>}
     {notice&&<p className="editor-success" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
     {source&&<a className="editor-download" href={`${source}?download=1`}><Download size={16}/> Aktuelle Aufnahme herunterladen</a>}
-    <p className="editor-hint">Der Schnitt wird als neue MP4-Aufnahme beim Projekt gespeichert. Das Original bleibt erhalten. Mehrspurschnitt und KI-Schnitt folgen.</p>
+    <p className="editor-hint">Der Export wird als neue MP4-Aufnahme beim Projekt gespeichert. Das Original bleibt erhalten. Keine automatische Veröffentlichung.</p>
    </section>
   </div>
  </div>;

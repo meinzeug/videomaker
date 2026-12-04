@@ -23,8 +23,8 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | **Recherche** | Ein Thema recherchieren, Quellen und offene Fragen prüfen und Ergebnisse als News-Paket wieder aufnehmen. |
 | **Skripte & Chat** | Texte selbst schreiben, aus einer Datei laden oder mit KI entwerfen. Der Chat ist an ein News-Paket oder Skript gebunden und kann Webseiten suchen und abrufen. Beim Skript stehen hinterlegte Quellen und Kanalvorgaben als Kontext bereit. |
 | **Bilder & Thumbnails** | Bildideen und Prompts erstellen oder Motive für YouTube (16:9) und TikTok (9:16) rendern lassen. |
-| **Teleprompter & Aufnahme** | Text per Tempo oder Stimme führen, spiegeln und dabei im Browser aufnehmen. Aufnahmen werden dem Skript zugeordnet. Mit KontraPrompter lassen sich Skripte auf Android öffnen. |
-| **Videoeditor** | Einen Ausschnitt als neue MP4 speichern. Die Originalaufnahme bleibt erhalten. |
+| **Teleprompter & Aufnahme** | Text per Tempo oder Stimme führen, spiegeln und dabei im Browser aufnehmen. Der geführte Dreh startet nach einem Countdown und zeigt „Jetzt sprechen“. Aufnahmen werden dem Skript zugeordnet. Mit KontraPrompter lassen sich Skripte auf Android öffnen. |
+| **Videoeditor** | Einen Ausschnitt als neue MP4 speichern: im Originalformat, 9:16 oder 16:9. Die Originalaufnahme bleibt erhalten. |
 | **Kanäle & Finanzen** | Skripte mehreren Kanälen zuweisen sowie Einnahmen, Ausgaben, Belege und Journalbuchungen erfassen. |
 
 > [!NOTE]
@@ -52,9 +52,9 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | :--- | :--- |
 | **Text führen** | Skript öffnen und „Teleprompter öffnen“ wählen. Die Leertaste startet oder pausiert den Textlauf, wenn kein Bedienelement fokussiert ist. Im manuellen Modus ändern Pfeil links und rechts das Tempo. |
 | **Natürlich sprechen** | Im Sprachmodus folgt der Text dem gesprochenen Skript und bleibt bei Sprechpausen stehen. Das hängt von der Browser-Unterstützung ab. |
-| **Kamera und Mikrofon** | Berechtigungen im Browser erteilen, Aufnahme starten und danach kontrollieren. Die Vorschau bleibt stumm, der Mikrofonton wird mitgespeichert. |
+| **Kamera und Mikrofon** | Berechtigungen im Browser erteilen, „Geführte Aufnahme“ wählen oder direkt starten und danach kontrollieren. Die Vorschau bleibt stumm, der Mikrofonton wird mitgespeichert. |
 | **Material wiederfinden** | Jedes Skript kann mehrere Aufnahmen enthalten. Nach erfolgreichem Upload stehen sie im Skript zum Abspielen und Herunterladen bereit. |
-| **Ausschnitt erzeugen** | Einen Bereich von 0,1 Sekunden bis zehn Minuten markieren und als neue MP4 exportieren. Die vorhandene Audiospur wird übernommen, das Original nicht verändert. |
+| **Ausschnitt erzeugen** | Einen Bereich von 0,1 Sekunden bis zehn Minuten markieren und als MP4 exportieren. Wahlweise Originalformat, 1080 × 1920 oder 1920 × 1080. Das Bild wird ohne Zuschnitt eingepasst und die Audiospur übernommen. |
 | **Android nutzen** | KontraPrompter kann ein Skript als lokale Kopie öffnen. Die Teleprompter-Fernsteuerung setzt eine Anmeldung und die ausdrückliche Aktivierung am Gerät voraus. |
 
 ### Bildmaterial und Buchungsjournal
@@ -84,7 +84,7 @@ Ziel ist ein gemeinsamer Produktionsablauf für mehrere Plattformen, etwa YouTub
 3. **Fertiges Video:** die Aufnahme schneiden und je nach Kanal exportieren, ergänzt um Untertitel, Titel, Beschreibung und Cover. Originalmaterial bleibt erhalten.
 4. **Veröffentlichung:** Plattformen mit unterstützter Schnittstelle anbinden. Wo ein API-Upload nicht möglich ist, bleiben fertige Datei und Metadaten zum manuellen Upload verfügbar.
 
-Diese Ende-zu-Ende-Automatisierung ist noch nicht vollständig verfügbar. Automatische Veröffentlichung ist nicht aktiv.
+Heute verfügbar sind der geführte Browser-Dreh mit Countdown und automatischem Speichern nach dem Stopp sowie der Format-Export im Editor. OBS ist separat steuerbar und speichert weiterhin lokal. Automatische Themenplanung, KI-Schnitt, Untertitel und Veröffentlichung sind noch nicht aktiv.
 
 ## Schnellstart
 

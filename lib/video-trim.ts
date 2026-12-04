@@ -10,10 +10,38 @@ export function parseTrimRange(input:unknown){
  return {start:startMs/1000,end:endMs/1000};
 }
 
-export type TrimMediaInfo={duration:number|null;videoDuration:number|null;audioDuration:number|null;audio:boolean;frameRate:number|null};
+export const TRIM_EXPORT_PRESETS = ['original','vertical','landscape'] as const;
+export type TrimExportPreset = typeof TRIM_EXPORT_PRESETS[number];
+const exportFrame = {
+ vertical:{width:1080,height:1920},
+ landscape:{width:1920,height:1080},
+} as const;
+
+export function parseTrimExport(input:unknown):{start:number;end:number;preset:TrimExportPreset} {
+ const range=parseTrimRange(input);
+ const {preset}=input as Record<string,unknown>;
+ if(preset===undefined||preset==='original')return {...range,preset:'original' as const};
+ if(preset!=='vertical'&&preset!=='landscape')throw new Error('Nicht unterstütztes Exportformat.');
+ return {...range,preset};
+}
+
+/** Fit into a constant canvas without cropping or stretching. DAR honors non-square input pixels. */
+export function trimExportArgs(preset:TrimExportPreset):string[] {
+ if(preset==='original')return [];
+ const {width:w,height:h}=exportFrame[preset];
+ return ['-vf',`scale=w='max(2,trunc(min(${w},${h}*dar)/2)*2)':h='max(2,trunc(min(${h},${w}/dar)/2)*2)',setsar=1,pad=${w}:${h}:trunc((ow-iw)/4)*2:trunc((oh-ih)/4)*2:black`];
+}
+
+export function matchesTrimExport(preset:TrimExportPreset, output:TrimMediaInfo):boolean {
+ if(preset==='original')return true;
+ const {width,height}=exportFrame[preset];
+ return output.width===width&&output.height===height&&output.squarePixels;
+}
+
+export type TrimMediaInfo={duration:number|null;videoDuration:number|null;audioDuration:number|null;audio:boolean;frameRate:number|null;width:number;height:number;squarePixels:boolean};
 /** Parse ffprobe's bounded JSON. Only streaming WebM may omit a source duration. */
 export function parseTrimProbe(output:string,allowUnknownDuration=false):TrimMediaInfo {
- const info=JSON.parse(output) as {format?:{duration?:string};streams?:Array<{codec_type?:string;width?:number;height?:number;avg_frame_rate?:string;duration?:string}>};
+ const info=JSON.parse(output) as {format?:{duration?:string};streams?:Array<{codec_type?:string;width?:number;height?:number;avg_frame_rate?:string;duration?:string;sample_aspect_ratio?:string}>};
  const positive=(value:string|undefined)=>{const number=Number(value);return Number.isFinite(number)&&number>0?number:null;};
  const duration=positive(info.format?.duration),streams=info.streams||[],video=streams.find(stream=>stream.codec_type==='video'),audio=streams.find(stream=>stream.codec_type==='audio');
  if((duration===null&&!allowUnknownDuration)||!video||!Number.isInteger(video.width)||!Number.isInteger(video.height))throw new Error('Ungültige Videodaten.');
@@ -22,7 +50,7 @@ export function parseTrimProbe(output:string,allowUnknownDuration=false):TrimMed
  const [n,d]=(video.avg_frame_rate||'0/0').split('/').map(Number);
  if(Number.isFinite(n)&&Number.isFinite(d)&&d>0&&n/d>120)throw new Error('Nicht unterstützte Bildrate.');
  const frameRate=Number.isFinite(n)&&Number.isFinite(d)&&d>0&&n>0?n/d:null;
- return {duration,videoDuration:positive(video.duration),audioDuration:positive(audio?.duration),audio:!!audio,frameRate};
+ return {duration,videoDuration:positive(video.duration),audioDuration:positive(audio?.duration),audio:!!audio,frameRate,width,height,squarePixels:video.sample_aspect_ratio==='1:1'};
 }
 
 /** Reject incomplete output and missing/short audio; allow only frame-rounding tolerance. */

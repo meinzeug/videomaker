@@ -167,3 +167,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .chat-clear{background:none;border:0;color:var(--muted);cursor:pointer;display:inline-flex;gap:5px;align-items:center;font-size:11px}.chat-clear:hover:not(:disabled){color:#ff9a9a}.chat-clear:disabled{opacity:.4}
 @media(max-width:600px){.chat-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.chat-scroll{padding:16px 14px}.chat-composer{margin:0 12px}.chat-foot span{display:none}.chat-foot{justify-content:flex-end;padding:6px 14px 10px}}
 @media(prefers-reduced-motion:reduce){.chat-typing i{animation:none}.chat-scroll{scroll-behavior:auto}}
+
+.take-cue:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.take-cue:not(:empty) {
+ flex-basis: 100%;
+ padding: .65rem .9rem;
+ border: 1px solid currentColor;
+ border-radius: .65rem;
+ font-size: clamp(1.05rem,2vw,1.5rem);
+ font-weight: 750;
+}

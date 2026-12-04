@@ -30,6 +30,22 @@ test('HTTP trim keeps the original and saves playable video and audio', {skip:!e
   response=await request('GET',`${pathPrefix}/${output}`);assert.equal(response.status,200);const result=path.join(directory,'result.mp4');writeFileSync(result,Buffer.from(await response.arrayBuffer()));
   const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_entries','format=duration:stream=codec_type','-of','json',result],{encoding:'utf8'}));
   assert.deepEqual(new Set(probe.streams.map(s=>s.codec_type)),new Set(['video','audio']));assert.ok(Number(probe.format.duration)>1.75&&Number(probe.format.duration)<2.25);
+  // Render the same source into separate, platform-neutral frames without mutating it.
+  response=await request('POST',`${pathPrefix}/${id}/trim`,{start:0,end:1,preset:'bad-form'});
+  assert.equal(response.status,400);
+  for(const [preset,width,height] of [['vertical',1080,1920],['landscape',1920,1080]]){
+   response=await request('POST',`${pathPrefix}/${id}/trim`,{start:1,end:2,preset});
+   assert.equal(response.status,201,await response.clone().text());
+   const copy=(await response.json()).id;assert.notEqual(copy,id);assert.notEqual(copy,output);
+   response=await request('GET',`${pathPrefix}/${copy}?download=1`);assert.equal(response.status,200);
+   assert.match(response.headers.get('content-disposition'),/^attachment/);
+   const exported=path.join(directory,`${preset}.mp4`);writeFileSync(exported,Buffer.from(await response.arrayBuffer()));
+   const {streams,format}=JSON.parse(execFileSync('ffprobe',['-v','error','-show_entries','format=duration:stream=codec_type,width,height,sample_aspect_ratio,codec_name','-of','json',exported],{encoding:'utf8'}));
+   const video=streams.find(item=>item.codec_type==='video');
+   assert.equal(video.width,width);assert.equal(video.height,height);assert.equal(video.sample_aspect_ratio,'1:1');assert.equal(video.codec_name,'h264');
+   assert.equal(streams.find(item=>item.codec_type==='audio')?.codec_name,'aac');assert.ok(Number(format.duration)>.85&&Number(format.duration)<1.2);
+  }
+  response=await request('GET',`${pathPrefix}/${id}`);assert.equal(response.status,200);assert.deepEqual(Buffer.from(await response.arrayBuffer()),original);
   // Browser MediaRecorder WebM can lack a container duration. It must cut without
   // an unbounded preliminary scan, but a request extending well past EOF must fail.
   const live=path.join(directory,'stream.webm');

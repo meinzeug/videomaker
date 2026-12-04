@@ -1,7 +1,7 @@
 import {authorized,sameOrigin} from '@/lib/auth';
 import db from '@/lib/db';
 import {isRecordingId,MAX_RECORDING_SIZE,recordingPath,recordingsDir,type Recording} from '@/lib/recordings';
-import {parseTrimRange,parseTrimProbe,isTrimComplete} from '@/lib/video-trim';
+import {parseTrimExport,parseTrimProbe,isTrimComplete,matchesTrimExport,trimExportArgs} from '@/lib/video-trim';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {chmodSync,linkSync,statSync,unlinkSync} from 'node:fs';
@@ -36,12 +36,12 @@ function probeArgs(file:string,mime:string){
  // Force the declared container and deny network protocols / MOV external data references.
  const input=['-v','error','-protocol_whitelist','file,pipe','-f',format];
  if(format==='mov')input.push('-enable_drefs','0','-use_absolute_path','0');
- return [...input,'-show_entries','format=duration:stream=codec_type,width,height,avg_frame_rate,duration','-of','json',file];
+ return [...input,'-show_entries','format=duration:stream=codec_type,width,height,avg_frame_rate,duration,sample_aspect_ratio','-of','json',file];
 }
 export async function POST(req:Request,{params}:{params:Promise<{id:string;recordingId:string}>}){
  if(!await authorized()||!await sameOrigin(req))return NextResponse.json({error:'Nicht erlaubt'},{status:403});
  const {id,recordingId}=await params;let range;
- try{range=parseTrimRange(await req.json());}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Ungültiger Schnittbereich.'},{status:400});}
+ try{range=parseTrimExport(await req.json());}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Ungültiger Schnittbereich.'},{status:400});}
  if(!isRecordingId(recordingId))return NextResponse.json({error:'Aufnahme nicht gefunden.'},{status:404});
  const database=db();const source=database.prepare('SELECT * FROM project_recordings WHERE project_id=? AND id=?').get(id,recordingId) as Recording|undefined;
  if(!source)return NextResponse.json({error:'Aufnahme nicht gefunden.'},{status:404});
@@ -62,12 +62,13 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string;recor
   const inputArgs=['-protocol_whitelist','file,pipe','-f',format];
   if(format==='mov')inputArgs.push('-enable_drefs','0','-use_absolute_path','0');
   const seconds=range.end-range.start;
-  await locked(lock,'ffmpeg',['-nostdin','-hide_banner','-loglevel','error','-n','-filter_threads','1',...inputArgs,'-threads','2','-ss',range.start.toFixed(3),'-i',input,'-t',seconds.toFixed(3),'-map','0:v:0','-map','0:a:0?','-c:v','libx264','-preset','veryfast','-crf','22','-pix_fmt','yuv420p','-c:a','aac','-threads','2','-movflags','+faststart','-fs',String(MAX_RECORDING_SIZE),temporary],300000);
+  await locked(lock,'ffmpeg',['-nostdin','-hide_banner','-loglevel','error','-n','-filter_threads','1',...inputArgs,'-threads','2','-ss',range.start.toFixed(3),'-i',input,'-t',seconds.toFixed(3),'-map','0:v:0','-map','0:a:0?',...trimExportArgs(range.preset),'-c:v','libx264','-preset','veryfast','-crf','22','-pix_fmt','yuv420p','-c:a','aac','-threads','2','-movflags','+faststart','-fs',String(MAX_RECORDING_SIZE),temporary],300000);
   const size=statSync(temporary).size;
   if(!size||size>=MAX_RECORDING_SIZE)throw new MediaError('failed');
   // Never silently save a truncated clip or drop the original audio track.
   const outputInfo=parseTrimProbe(await run('ffprobe',probeArgs(temporary,'video/mp4'),30000));
   if(!isTrimComplete(sourceInfo,outputInfo,seconds))return NextResponse.json({error:'Der Ausschnitt ist unvollständig oder liegt außerhalb der Aufnahme. Das Original bleibt erhalten.'},{status:422});
+  if(!matchesTrimExport(range.preset,outputInfo))return NextResponse.json({error:'Das gewählte Bildformat konnte nicht erstellt werden. Das Original bleibt erhalten.'},{status:422});
   chmodSync(temporary,0o600);
   const result=database.transaction(()=>{
    if(!database.prepare('SELECT 1 FROM projects WHERE id=?').get(id)||!database.prepare('SELECT 1 FROM project_recordings WHERE project_id=? AND id=?').get(id,recordingId))return false;
