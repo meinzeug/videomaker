@@ -20,3 +20,9 @@ Für einen isolierten Protokolltest im Repo: `npm ci`, `npm run build`, dann `no
 Mit aktuellem Agenten zeigt das Dashboard die eigenen Videomaker-Layouts in 9:16 oder 16:9. Es legt separate Profile und Szenensammlungen an und verwaltet Moderation, Intro sowie Outro mit nativen Farb- und Textquellen. Vorhandene nicht registrierte Layouts werden nicht überschrieben; aktive Aufnahme, Stream und virtuelle Kamera blockieren den Layoutwechsel. Das Grundlayout öffnet keine Kamera.
 
 Für einen vorbereitenden lokalen Test, der die alte Programmszene am Ende wieder auswählt: `node ~/.local/share/videomaker-obs/layout-cli.mjs prepare vertical VIDEOMAKER 'Dein Beitrag' Redaktion`. Das ist ein Diagnoseweg, kein notwendiger Bedienungsschritt im Alltag.
+
+### Automatische Aufnahmeübergabe (in Entwicklung)
+
+`take-file.mjs` ist eine noch nicht aktivierte Linux-Dateiprüfung für die spätere Aufnahmeübergabe. Sie akzeptiert nur den exakten, von `StopRecord` gemeldeten Pfad im privaten Verzeichnis des zugehörigen Takes. Sie durchsucht keine anderen Aufnahmen, weist symbolische und harte Links zurück und gibt den bereits geöffneten Dateideskriptor zurück, damit der Pfad für das Lesen nicht erneut geöffnet werden muss. Die Endung ist nur ein erster Filter, keine Prüfung des Videoinhalts.
+
+Vor einer Aktivierung fehlen die bestätigte Zuordnung von Start und Stopp zum selben Skript, der Schutz vor zwischenzeitlich manuell gestarteten Aufnahmen, Medienprüfung bzw. gegebenenfalls MKV-Remux und ein wiederholbarer Upload ohne doppelte Einträge. Bis dahin steht im Projekt der manuelle Import von MP4/WebM zur Verfügung. Die lokale Dateiprüfung lässt sich unter Linux mit `node --test tests/obs-take-file.test.mjs` testen.
