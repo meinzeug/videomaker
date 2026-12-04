@@ -72,7 +72,7 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | **OBS steuern** | Szenenwechsel und Aufnahme Start/Stopp sind verfügbar. Livestream-Befehle sind auf Beagle 100 nicht freigegeben. |
 | **Layouts erzeugen** | Videomaker erstellt eigene OBS-Profile und Szenensammlungen in 9:16 und 16:9 mit Moderation, Intro und Outro. Kanalname, Titel und Namenszeile steuern die Einblendungen. Die Vorlage nutzt einen neutralen Hintergrund; eine Kameraquelle wird dabei nicht automatisch aktiviert. |
 | **Sichere Verbindung** | Der Agent meldet sich ausgehend per HTTPS. Direkte Zugriffe auf OBS-Port 4455 von anderen Geräten werden auf Beagle 100 blockiert. |
-| **Aufnahmedateien** | OBS speichert lokal. Eine OBS-Aufnahme wird noch nicht automatisch dem passenden Skript zugeordnet oder auf den Server hochgeladen. Die Browseraufnahme besitzt ihren eigenen Upload. |
+| **Aufnahmedateien** | OBS speichert lokal. Über **Vorhandenes Video importieren** kann eine ausgewählte MP4- oder WebM-Datei einem Skript zugeordnet werden. Eine automatische Übernahme aus OBS und direkter MKV-Import sind noch nicht aktiv. |
 
 [Ubuntu-Agent, Einrichtung und Diagnose](deploy/obs-agent/README.md)
 

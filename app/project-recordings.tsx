@@ -1,9 +1,10 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Trash2, Video } from 'lucide-react';
+import RecordingImport from './recording-import';
 
 type Recording={id:string;created_at:string;mime:string;size:number};
-export default function ProjectRecordings({projectId}:{projectId:string}) {
+export default function ProjectRecordings({projectId,onOpenEditor}:{projectId:string;onOpenEditor?:()=>void}) {
  const [recordings,setRecordings]=useState<Recording[]|null>(null);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
@@ -13,7 +14,8 @@ export default function ProjectRecordings({projectId}:{projectId:string}) {
  useEffect(()=>{let active=true;setRecordings(null);setError('');load().then(items=>{if(active)setRecordings(items);}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Aufnahmen konnten nicht geladen werden.');});return()=>{active=false;};},[load]);
  async function remove(item:Recording){if(!confirm('Diese Aufnahme dauerhaft vom Server löschen?'))return;setDeleting(item.id);setError('');setNotice('');try{const response=await fetch(`${url}/${encodeURIComponent(item.id)}`,{method:'DELETE'});const result=await response.json();if(!response.ok)throw new Error(result.error||'Löschen fehlgeschlagen.');if(result.cleanupPending)setNotice('Einige bereits gelöschte Aufnahmedateien werden im Hintergrund weiter entfernt.');setRecordings(items=>items?.filter(x=>x.id!==item.id)||[]);}catch(e){setError(e instanceof Error?e.message:'Löschen fehlgeschlagen.');}finally{setDeleting('');}}
  return <section className="visual-section recordings-section" aria-label="Aufnahmen zum Skript">
-  <div className="visual-heading"><div><p className="eyebrow">VIDEO & TON</p><h2>Deine Aufnahmen<span>.</span></h2><p>Alle Videos, die du mit diesem Skript aufgenommen hast.</p></div></div>
+  <div className="visual-heading"><div><p className="eyebrow">VIDEO & TON</p><h2>Deine Aufnahmen<span>.</span></h2><p>Aufgenommene und importierte Videos für dieses Skript.</p></div></div>
+  <RecordingImport key={projectId} projectId={projectId} onImported={async()=>setRecordings(await load())} onOpenEditor={onOpenEditor}/>
   {error&&<p className="visual-message visual-error" role="alert">{error}</p>}
   {notice&&<p className="visual-message" role="status">{notice}</p>}
   {recordings===null&&!error&&<p className="visual-message">Aufnahmen werden geladen …</p>}
