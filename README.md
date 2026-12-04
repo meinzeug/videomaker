@@ -27,7 +27,7 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | **Kanäle & Finanzen** | Skripte mehreren Kanälen zuweisen sowie Einnahmen, Ausgaben, Belege und Journalbuchungen erfassen. |
 
 > [!NOTE]
-> **Status:** Keine automatische Veröffentlichung, kein Mehrspur- oder KI-Schnitt. Die Ubuntu-Anbindung für OBS ist in Arbeit und nicht Teil des veröffentlichten Stands. Die Web-Fernsteuerung der Smartphone-Kamera ist nicht für Produktion freigegeben. Die Finanzfunktionen ersetzen keinen Jahresabschluss und belegen keine GoBD-Konformität.
+> **Status:** Keine automatische Veröffentlichung, kein Mehrspur- oder KI-Schnitt. Die [Ubuntu-Anbindung für OBS](deploy/obs-agent/README.md) ist optional und ohne Agenten-Token deaktiviert. Die Web-Fernsteuerung der Smartphone-Kamera ist nicht für Produktion freigegeben. Die Finanzfunktionen ersetzen keinen Jahresabschluss und belegen keine GoBD-Konformität.
 
 ## Vom Thema zum Clip
 
@@ -75,6 +75,7 @@ npm run build  # Produktionsbuild
 - [Architektur und Datenhaltung](ARCHITECTURE.md)
 - [Kanalvorgaben und KI-Chat](docs/kanal-vorgaben-und-chat.md)
 - [KontraPrompter-APK](docs/kontraprompter-apk.md)
+- [Ubuntu-Agent für OBS Studio](deploy/obs-agent/README.md)
 - [Arbeitsstand, offene Aufgaben und technische Übergabe](docs/arbeitsstand-und-offene-aufgaben.md)
 
 Fehler am besten mit Commit oder Version, Umgebung und den Schritten zum Nachstellen melden. Zugangsdaten und private Aufnahmen gehören nicht in einen Fehlerbericht.

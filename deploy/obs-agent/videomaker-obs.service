@@ -1,0 +1,14 @@
+[Unit]
+Description=Videomaker OBS Ubuntu Agent
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env node %h/.local/share/videomaker-obs/agent.mjs --config %h/.config/videomaker-obs/agent.env
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

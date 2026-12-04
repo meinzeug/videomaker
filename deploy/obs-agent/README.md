@@ -1,0 +1,16 @@
+# Videomaker OBS-Agent für Ubuntu
+
+Der Hintergrunddienst verbindet **ein** Ubuntu-Gerät mit dem Videomaker-Webdashboard. Er meldet sich ausgehend per HTTPS und nutzt OBS WebSocket 5 lokal. Der OBS-Port darf weder per Router noch per Firewall ins Internet geöffnet werden. OBS muss in der grafischen Sitzung laufen; der Agent startet die OBS-GUI nicht selbst.
+
+1. Auf dem Ubuntu-Rechner OBS Studio und Node.js **22 oder neuer** installieren. In OBS unter **Werkzeuge → WebSocket-Server-Einstellungen** den Server aktivieren und mit einem starken eigenen Passwort absichern. Port 4455 nur lokal bzw. per Firewall gegen externe Zugriffe sperren.
+2. Auf dem Videomaker-Server ein eigenes zufälliges `OBS_AGENT_TOKEN` setzen (zum Beispiel aus `openssl rand -hex 32`). Ohne Token bleibt die Funktion deaktiviert. Dieses eine Token ausschließlich mit diesem einen Rechner teilen.
+3. `bash deploy/obs-agent/install.sh` als normaler Benutzer ausführen. In `~/.config/videomaker-obs/agent.env` HTTPS-Adresse, Agenten-Token und das OBS-WebSocket-Passwort hinterlegen. Die Installation überschreibt keine vorhandene Konfiguration.
+4. `systemctl --user enable --now videomaker-obs.service` ausführen. Mit `journalctl --user -u videomaker-obs.service` lassen sich Verbindungsfehler prüfen. Danach den OBS-Status im Dashboard prüfen.
+
+Das Dashboard zeigt Szenen, aktive Programmszene, Aufnahme und Streamstatus. Es kann Szenen wechseln und Aufnahmen starten/stoppen. Streamsteuerung ist standardmäßig **aus**; erst mit `OBS_ALLOW_STREAM=1` auf **Server und Agent** freischalten. Die Agentenverbindung startet keine Aufnahme und keinen Stream von selbst. Unklare Ausgänge nach Netzverlust werden gemeldet, nicht automatisch wiederholt.
+
+Optional kann der Server die gleichen Befehle mit einem **separaten** zufälligen `OBS_AUTOMATION_TOKEN` per POST an `/api/obs/automation` einreihen. Authentifizierung: `Authorization: Bearer …`; JSON: `{"type":"scene","scene":"Studio"}`, `{"type":"record","active":true}` oder, nach Freigabe, `{"type":"stream","active":false}`. HTTP 202 heißt nur angenommen; nicht ausgeführt. Die letzte Rückmeldung ist im Dashboard sichtbar. Bestehende Aufnahmen bleiben dort, wo OBS sie lokal speichert; sie werden nicht automatisch zu Videomaker übertragen.
+
+Agent anhalten: `systemctl --user disable --now videomaker-obs.service`. Serverseitig deaktivieren: `OBS_AGENT_TOKEN` entfernen, Dienst neu starten. Das berührt die vorhandenen Teleprompter- und Aufnahmefunktionen nicht.
+
+Für einen isolierten Protokolltest im Repo: `npm ci`, `npm run build`, dann `node scripts/check-obs-integration.cjs`. Der Test verwendet nur Loopback, temporäre Daten und eine simulierte OBS-WebSocket-Gegenstelle.

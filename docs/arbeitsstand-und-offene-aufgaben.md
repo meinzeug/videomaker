@@ -46,3 +46,8 @@ Diese Stände sind nicht automatisch produktiv und können bei späterer Fortset
 - Web-Kamerapanel `0d3aa03` auf `wip/camera-panel-current-20261115`: acht gezielte Tests und TypeScript bestanden; erwartet weitere noch zu integrierende Serverfelder und darf nicht allein freigeschaltet werden.
 - Android-v4-Port `0e6f9cb` und Koexistenztests `3165920` auf getrennten WIP-Ständen; die Port-CI `43727417906` war grün. Das belegt keine gemeinsame Web-/P2P-Aufnahmesteuerung. Webbesitz und P2P-Aufnahme schließen sich derzeit aus; Lebenszyklus-/Fehler-STOP muss auf den richtigen Take begrenzt werden.
 - Dringende übergreifende Lücke: ein STOP für einen noch unbekannten Take darf einen verspätet ankommenden START nicht unbemerkt zulassen. Das verlangt eine gemeinsame Server-/Android-Strategie einschließlich atomarer Startberechtigung/Fence, Wiederholung, Wiederherstellung und echten integrierten Tests. UI-Timeout oder lokales Abbrechen allein löst es nicht. Kamera-Produktionsgate bis zum belastbaren gemeinsamen Nachweis geschlossen halten.
+
+## Ubuntu-Anbindung für OBS (4. Dezember 2026)
+
+- Separates Modul für ein Ubuntu-Gerät mit ausgehender HTTPS-Verbindung und lokaler OBS-WebSocket-Steuerung. Bestehende Android-/Teleprompter-Verträge unverändert. [Betriebsanleitung](../deploy/obs-agent/README.md).
+- Die Funktion ist ohne eigenen Agenten-Token aus. Streamsteuerung erfordert eine getrennte Freigabe auf Server und Agent. Für die Funktionsprüfung siehe `npm test`, `npm run build` und `node scripts/check-obs-integration.cjs`. Ein Protokolltest mit simuliertem OBS ist kein Nachweis für die konkrete Ubuntu-Installation oder Freigabe in Produktion.
