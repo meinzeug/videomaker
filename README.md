@@ -11,7 +11,7 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
   <a href="https://videomaker.dorfspy.de"><strong>Studio öffnen</strong></a>
   · <a href="#schnellstart">Lokal starten</a>
   · <a href="#was-schon-funktioniert">Funktionen</a>
-  · <a href="#roadmap-obs-studio-auf-ubuntu">OBS-Roadmap</a>
+  · <a href="#obs-studio-auf-ubuntu">OBS auf Ubuntu</a>
   · <a href="ARCHITECTURE.md">Architektur</a>
   · <a href="https://github.com/meinzeug/kontraprompter">Android-App</a>
 </p>
@@ -28,7 +28,7 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | **Kanäle & Finanzen** | Skripte mehreren Kanälen zuweisen sowie Einnahmen, Ausgaben, Belege und Journalbuchungen erfassen. |
 
 > [!NOTE]
-> **Status:** Keine automatische Veröffentlichung, kein Mehrspur- oder KI-Schnitt. Die OBS-Anbindung befindet sich in Entwicklung und ist noch nicht für die Produktion freigegeben. Die Web-Fernsteuerung der Smartphone-Kamera ist nicht für Produktion freigegeben. Die Finanzfunktionen ersetzen keinen Jahresabschluss und belegen keine GoBD-Konformität.
+> **Status:** Keine automatische Veröffentlichung, kein Mehrspur- oder KI-Schnitt. Die OBS-Anbindung ist für den gekoppelten Ubuntu-Rechner eingerichtet und getestet. Livestream-Start ist dort deaktiviert. Die Web-Fernsteuerung der Smartphone-Kamera ist nicht für Produktion freigegeben. Die Finanzfunktionen ersetzen keinen Jahresabschluss und belegen keine GoBD-Konformität.
 
 ## Vom Thema zum Clip
 
@@ -62,18 +62,29 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 - Bei **Bildideen** entscheidest du, ob nur Beschreibungen und Prompts gespeichert oder Motive für Quer- und Hochformat gerendert werden. Fehlgeschlagene Bilder lassen sich später erneut anstoßen.
 - Unter **Finanzen** lassen sich Einnahmen, Ausgaben und Belege erfassen. Das separate **Buchungsjournal** unterstützt ausgeglichene Buchungen, Storno, CSV-Export und eine [Zeitraumauswertung](docs/ug-ledger-period.md). Es übernimmt die separaten Finanzvorgänge nicht automatisch. Das ist keine DATEV-Schnittstelle und kein Ersatz für ein Backup.
 
-## Roadmap: OBS Studio auf Ubuntu
+## OBS Studio auf Ubuntu
 
-**Status: in Entwicklung, noch nicht als vollständige OBS-Integration freigegeben.** Ein erster Stand liegt im Quellcode. Die tatsächliche Verbindung mit OBS auf dem Ubuntu-Rechner sowie die Freigabe am laufenden Studio müssen noch bestätigt werden.
+**Verifiziert:** Videomaker auf DorfSpy steuert OBS Studio auf Beagle 100. Über die produktive Dashboard-Schnittstelle wurden Szenenwechsel, Aufnahme-Start und Aufnahme-Stopp bestätigt. Eine kurze Testaufnahme in einer leeren Szene ergab eine lesbare H.264-Videodatei. Die ursprüngliche Programmszene, Audioeinstellungen und der Aufnahmeordner wurden danach wiederhergestellt.
 
-| Schritt | Ziel | Stand |
-| :--- | :--- | :--- |
-| **1. Ubuntu-Agent** | Ein kleiner Hintergrunddienst verbindet den Rechner ausgehend über HTTPS mit Videomaker und spricht OBS lokal an. | Implementiert; Protokolltest mit simuliertem OBS bestanden. |
-| **2. Dashboard & Server-API** | Aktive Szene, Aufnahme- und Streamstatus anzeigen; Szenen wechseln und Aufnahmen gezielt starten oder stoppen. | Implementiert und mit simuliertem OBS getestet. |
-| **3. Einrichtung & Praxistest** | Agent und OBS Studio auf dem Ubuntu-Gerät einrichten und eine echte OBS-Verbindung prüfen. | Noch nicht vollständig abgenommen. |
-| **4. Freigabe** | Die Fernsteuerung nach erfolgreichem Praxistest freigeben. Livestream-Befehle bleiben separat abzuschalten bzw. ausdrücklich zu aktivieren. | Offen. |
+| Funktion | Stand |
+| :--- | :--- |
+| **Verbindungsstatus & Szenen** | Das Dashboard zeigt den Ubuntu-Agenten, OBS, aktive Szene, Szenenliste sowie Aufnahme- und Streamstatus. |
+| **OBS steuern** | Szenenwechsel und Aufnahme Start/Stopp sind verfügbar. Livestream-Befehle sind auf Beagle 100 nicht freigegeben. |
+| **Sichere Verbindung** | Der Agent meldet sich ausgehend per HTTPS. Direkte Zugriffe auf OBS-Port 4455 von anderen Geräten werden auf Beagle 100 blockiert. |
+| **Aufnahmedateien** | OBS speichert lokal. Eine OBS-Aufnahme wird noch nicht automatisch dem passenden Skript zugeordnet oder auf den Server hochgeladen. Die Browseraufnahme besitzt ihren eigenen Upload. |
 
-Der OBS-Port wird nicht im Internet freigegeben. Ein Agenten-Token schaltet die OBS-Anbindung am Server ein; ohne Token ist sie aus. Bei unklarer Rückmeldung wird ein Startbefehl nicht automatisch wiederholt. Mehr Details: [Ubuntu-Agent und Protokolltest](deploy/obs-agent/README.md).
+[Ubuntu-Agent, Einrichtung und Diagnose](deploy/obs-agent/README.md)
+
+## Roadmap: KI-Redaktion bis Veröffentlichung
+
+Ziel ist ein gemeinsamer Produktionsablauf für mehrere Plattformen, etwa YouTube und TikTok. Vor der Kamera sollst du dich auf den Text konzentrieren können.
+
+1. **KI-Redaktion:** relevante Themen sammeln, Quellen prüfen und einen Vorschlag für Kanal und Format vorbereiten.
+2. **Geführter Dreh:** fertiges Skript in den Teleprompter laden, klares Startsignal geben und die Aufnahme dem Beitrag zuordnen.
+3. **Fertiges Video:** die Aufnahme schneiden und je nach Kanal exportieren, ergänzt um Untertitel, Titel, Beschreibung und Cover. Originalmaterial bleibt erhalten.
+4. **Veröffentlichung:** Plattformen mit unterstützter Schnittstelle anbinden. Wo ein API-Upload nicht möglich ist, bleiben fertige Datei und Metadaten zum manuellen Upload verfügbar.
+
+Diese Ende-zu-Ende-Automatisierung ist noch nicht vollständig verfügbar. Automatische Veröffentlichung ist nicht aktiv.
 
 ## Schnellstart
 
