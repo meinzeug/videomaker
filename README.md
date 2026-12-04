@@ -70,6 +70,7 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | :--- | :--- |
 | **Verbindungsstatus & Szenen** | Das Dashboard zeigt den Ubuntu-Agenten, OBS, aktive Szene, Szenenliste sowie Aufnahme- und Streamstatus. |
 | **OBS steuern** | Szenenwechsel und Aufnahme Start/Stopp sind verfügbar. Livestream-Befehle sind auf Beagle 100 nicht freigegeben. |
+| **Layouts erzeugen** | Videomaker erstellt eigene OBS-Profile und Szenensammlungen in 9:16 und 16:9 mit Moderation, Intro und Outro. Kanalname, Titel und Namenszeile steuern die Einblendungen. Die Vorlage nutzt einen neutralen Hintergrund; eine Kameraquelle wird dabei nicht automatisch aktiviert. |
 | **Sichere Verbindung** | Der Agent meldet sich ausgehend per HTTPS. Direkte Zugriffe auf OBS-Port 4455 von anderen Geräten werden auf Beagle 100 blockiert. |
 | **Aufnahmedateien** | OBS speichert lokal. Eine OBS-Aufnahme wird noch nicht automatisch dem passenden Skript zugeordnet oder auf den Server hochgeladen. Die Browseraufnahme besitzt ihren eigenen Upload. |
 
@@ -81,7 +82,7 @@ Ziel ist ein gemeinsamer Produktionsablauf für mehrere Plattformen, etwa YouTub
 
 1. **KI-Redaktion:** relevante Themen sammeln, Quellen prüfen und einen Vorschlag für Kanal und Format vorbereiten.
 2. **Geführter Dreh:** fertiges Skript in den Teleprompter laden, klares Startsignal geben und die Aufnahme dem Beitrag zuordnen.
-3. **OBS-Szenenlayouts und Overlays:** kanalbezogene Vorlagen für 9:16 und 16:9 erzeugen, etwa Moderation, Beitragseinblendung und Intro/Outro. Logo, Farben und Bauchbinden sind austauschbar. Erst in einer Vorschau prüfen; nur eigene Videomaker-Szenen verwalten und vorhandene OBS-Szenen nicht überschreiben.
+3. **OBS-Szenenlayouts und Overlays:** Die Grundlayouts für Moderation, Intro und Outro sind verfügbar. Offen sind die automatische Auswahl der Bild- und Tonquellen für einen Dreh, visuelle Vorschau, Logo- und Farbvarianten je Kanal und die Zuordnung zum Skript.
 4. **Fertiges Video:** die Aufnahme schneiden und je nach Kanal exportieren, ergänzt um Untertitel, Titel, Beschreibung und Cover. Originalmaterial bleibt erhalten.
 5. **Veröffentlichung:** Plattformen mit unterstützter Schnittstelle anbinden. Wo ein API-Upload nicht möglich ist, bleiben fertige Datei und Metadaten zum manuellen Upload verfügbar.
 

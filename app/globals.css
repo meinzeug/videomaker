@@ -177,3 +177,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  font-size: clamp(1.05rem,2vw,1.5rem);
  font-weight: 750;
 }
+
+.obs-layout-options {
+ margin-top: 1rem;
+ padding: .8rem 1rem;
+ border: 1px solid var(--line);
+ border-radius: .65rem;
+ display: flex;
+ gap: .75rem;
+ flex-wrap: wrap;
+}
+.obs-layout-options p,.obs-layout-options div { flex-basis: 100%; }
+.obs-layout-options label { display: grid; gap: .25rem; flex: 1 1 10rem; }

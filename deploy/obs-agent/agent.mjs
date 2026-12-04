@@ -1,11 +1,15 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
+import {runLocalLayout} from './layout-local.mjs';
 
 const sha=value=>createHash('sha256').update(value).digest('base64');
 export const obsAuth=(password,salt,challenge)=>sha(sha(password+salt)+challenge);
 const commandId=/^[0-9a-f-]{36}$/;
-const controlled=new Set(['GetSceneList','GetRecordStatus','GetStreamStatus','SetCurrentProgramScene','StartRecord','StopRecord','StartStream','StopStream']);
+const controlled=new Set(['GetSceneList','GetRecordStatus','GetStreamStatus','SetCurrentProgramScene','StartRecord','StopRecord','StartStream','StopStream',
+ 'GetVirtualCamStatus','GetProfileList','CreateProfile','SetCurrentProfile','GetSceneCollectionList','CreateSceneCollection','SetCurrentSceneCollection',
+ 'GetVideoSettings','SetVideoSettings','GetCurrentProgramScene','GetInputKindList','CreateScene','GetSceneItemList','CreateInput','GetInputSettings','SetInputSettings',
+ 'SetSceneItemTransform','SetSceneItemIndex']);
 class Rejected extends Error {}
 export class Obs {
  #ws; #ready; #pending=new Map();
@@ -49,12 +53,14 @@ export class Obs {
   const [s,r,t]=await Promise.all([this.request('GetSceneList'),this.request('GetRecordStatus'),this.request('GetStreamStatus')]);
   const scene=s.currentProgramSceneName;
   if(typeof scene!=='string'||!scene||typeof r.outputActive!=='boolean'||typeof t.outputActive!=='boolean')throw new Error('Unvollständiger OBS-Status');
-  return {connected:true,scene,scenes:[...new Set([scene,...s.scenes.map(v=>v.sceneName)])].slice(0,150),recording:r.outputActive,streaming:t.outputActive};
+  return {connected:true,layoutEnabled:true,scene,scenes:[...new Set([scene,...s.scenes.map(v=>v.sceneName)])].slice(0,150),recording:r.outputActive,streaming:t.outputActive};
  }
 }
 export async function execute(obs,cmd,allowStream){
  try{
-  if(cmd?.type==='scene' && typeof cmd.scene==='string' && cmd.scene.length<=256 && cmd.scene.length>0){
+  if(cmd?.type==='layout'&&['vertical','landscape'].includes(cmd.format)){
+   await runLocalLayout(obs,{format:cmd.format,brand:cmd.brand,title:cmd.title,byline:cmd.byline,activate:true});
+  }else if(cmd?.type==='scene' && typeof cmd.scene==='string' && cmd.scene.length<=256 && cmd.scene.length>0){
    const current=await obs.request('GetSceneList');
    if(!current.scenes.some(s=>s.sceneName===cmd.scene))return 'rejected';
    if(current.currentProgramSceneName!==cmd.scene)await obs.request('SetCurrentProgramScene',{sceneName:cmd.scene});

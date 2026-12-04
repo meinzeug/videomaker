@@ -14,3 +14,9 @@ Optional kann der Server die gleichen Befehle mit einem **separaten** zufällige
 Agent anhalten: `systemctl --user disable --now videomaker-obs.service`. Serverseitig deaktivieren: `OBS_AGENT_TOKEN` entfernen, Dienst neu starten. Das berührt die vorhandenen Teleprompter- und Aufnahmefunktionen nicht.
 
 Für einen isolierten Protokolltest im Repo: `npm ci`, `npm run build`, dann `node scripts/check-obs-integration.cjs`. Der Test verwendet nur Loopback, temporäre Daten und eine simulierte OBS-WebSocket-Gegenstelle.
+
+## Automatische Studio-Layouts
+
+Mit aktuellem Agenten zeigt das Dashboard die eigenen Videomaker-Layouts in 9:16 oder 16:9. Es legt separate Profile und Szenensammlungen an und verwaltet Moderation, Intro sowie Outro mit nativen Farb- und Textquellen. Vorhandene nicht registrierte Layouts werden nicht überschrieben; aktive Aufnahme, Stream und virtuelle Kamera blockieren den Layoutwechsel. Das Grundlayout öffnet keine Kamera.
+
+Für einen vorbereitenden lokalen Test, der die alte Programmszene am Ende wieder auswählt: `node ~/.local/share/videomaker-obs/layout-cli.mjs prepare vertical VIDEOMAKER 'Dein Beitrag' Redaktion`. Das ist ein Diagnoseweg, kein notwendiger Bedienungsschritt im Alltag.

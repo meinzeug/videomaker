@@ -10,6 +10,9 @@ fi
 "$node_bin" --input-type=module -e 'if(typeof WebSocket!=="function"||typeof process.loadEnvFile!=="function"||Number(process.versions.node.split(".")[0])<22) throw new Error("Node.js ab Version 22 mit WebSocket erforderlich")'
 install -d -m 700 "$HOME/.local/share/videomaker-obs" "$HOME/.config/videomaker-obs" "$HOME/.config/systemd/user"
 install -m 600 "$here/agent.mjs" "$HOME/.local/share/videomaker-obs/agent.mjs"
+for file in layout.mjs provision-layout.mjs layout-local.mjs layout-cli.mjs; do
+  install -m 600 "$here/$file" "$HOME/.local/share/videomaker-obs/$file"
+done
 unit="$HOME/.config/systemd/user/videomaker-obs.service"
 # The user systemd instance may not inherit the interactive login's nvm PATH.
 sed "s|ExecStart=/usr/bin/env node |ExecStart=$node_bin |" "$here/videomaker-obs.service" > "$unit"

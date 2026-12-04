@@ -48,3 +48,17 @@ test('agent uses state-changing requests only when needed',async()=>{
  assert.equal(await execute(obs,{type:'record',active:false},false),'applied');
  assert.deepEqual(calls.map(c=>c[0]),['GetRecordStatus','GetRecordStatus','StopRecord']);
 });
+test('layout commands are allowlisted and only reach a ready and capable agent',()=>{
+ const d=db();
+ assert.equal(parseObsCommand({type:'layout',format:'bad'},false),null);
+ assert.equal(parseObsCommand({type:'layout',format:'vertical',title:'x'.repeat(79)},false),null);
+ const command=parseObsCommand({type:'layout',format:'vertical',title:'Test'},false);
+ obsBeat(d,{state:ready,ack:null},false,at);
+ assert.equal(obsEnqueue(d,command,()=>true,at).status,409);
+ obsBeat(d,{state:{...ready,layoutEnabled:true,recording:true},ack:null},false,at);
+ assert.equal(obsEnqueue(d,command,()=>true,at).status,409);
+ obsBeat(d,{state:{...ready,layoutEnabled:true},ack:null},false,at);
+ const result=obsEnqueue(d,command,()=>true,at);
+ assert.equal(result.status,202);
+ assert.deepEqual(obsBeat(d,{state:{...ready,layoutEnabled:true},ack:null},false,at+1),{id:result.id,command});
+});
