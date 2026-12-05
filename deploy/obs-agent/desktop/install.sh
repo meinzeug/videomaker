@@ -4,11 +4,13 @@ umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 node=''
 desktop=0
+autostart=0
 while (($#)); do
  case "$1" in
   --node) (($# >= 2)) || exit 2; node=$2; shift 2;;
   --desktop) desktop=1; shift;;
-  *) echo 'Verwendung: install.sh [--node /absoluter/pfad/zu/node] [--desktop]' >&2; exit 2;;
+  --autostart) autostart=1; shift;;
+  *) echo 'Verwendung: install.sh [--node /absoluter/pfad/zu/node] [--desktop] [--autostart]' >&2; exit 2;;
  esac
 done
 [[ -n "$node" ]] || node=$(command -v node || true)
@@ -22,33 +24,46 @@ app="$agent/desktop"
 [[ -f "$agent/agent.mjs" ]] || { echo 'Bitte zuerst den Videomaker-OBS-Agenten installieren.' >&2; exit 1; }
 install -d -m 700 "$app"
 install -m 600 "$here/bridge.mjs" "$app/bridge.mjs"
+install -m 600 "$here/tray.py" "$app/tray.py"
 install -m 700 "$here/window.py" "$app/window.py"
 printf '%s\n' "$node" > "$app/node-path"
 install -d "$local_data/applications"
 desktop_dir=''
 if ((desktop)); then
- desktop_dir=$(xdg-user-dir DESKTOP)
+ desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || true)
  [[ "$desktop_dir" = /* && "$desktop_dir" != "$HOME" && -d "$desktop_dir" ]] ||
   { echo 'Desktop-Ordner nicht eindeutig; Anwendung bleibt im Menü verfügbar.' >&2; desktop_dir=''; }
 fi
-/usr/bin/python3 - "$app/window.py" "$local_data/applications" "$desktop_dir" <<'PY'
+autostart_dir=''
+if ((autostart)); then
+ autostart_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+ install -d "$autostart_dir"
+fi
+/usr/bin/python3 - "$app/window.py" "$local_data/applications" "$desktop_dir" "$autostart_dir" <<'PY'
 import os
 import sys
 import tempfile
 from pathlib import Path
 
-exec_path, applications, desktop = sys.argv[1:]
+exec_path, applications, desktop, autostart = sys.argv[1:]
 if any(ord(c) < 32 or ord(c) == 127 for c in exec_path):
     raise SystemExit("Installationspfad enthält Steuerzeichen.")
 # Desktop entry string escaping first, then the quoted Exec argument escaping.
-argument = "".join("\\" + c if c in '\\\\\`"$' else ("%%" if c == "%" else c) for c in exec_path)
+special = {"\\", chr(96), '"', "$"}
+argument = "".join("\\" + c if c in special else ("%%" if c == "%" else c) for c in exec_path)
 argument = argument.replace("\\", "\\\\")
-content = "[Desktop Entry]\nType=Application\nName=Videomaker OBS\nComment=OBS Studio lokal mit Videomaker steuern\nIcon=camera-video\nExec=\"" + argument + "\"\nTerminal=false\nCategories=AudioVideo;Video;\n"
+content = "[Desktop Entry]\nType=Application\nName=Videomaker OBS\nComment=Verbindung zwischen lokalem OBS Studio und Videomaker anzeigen\nIcon=network-transmit-receive\nExec=\"" + argument + "\"\nTerminal=false\nCategories=AudioVideo;Video;\n"
 filename = "de.videomaker.ObsDesktop.desktop"
-for root, mode in [(applications, 0o644)] + ([(desktop, 0o755)] if desktop else []):
+entries = [(applications, 0o644, False)]
+if desktop:
+    entries.append((desktop, 0o755, False))
+if autostart:
+    entries.append((autostart, 0o644, True))
+for root, mode, start_in_tray in entries:
     where = Path(root) / filename
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root, delete=False) as temp:
-        temp.write(content)
+        temp.write(content.replace('Exec="' + argument + '"\n', 'Exec="' + argument + '" --tray\n')
+                   if start_in_tray else content)
         os.chmod(temp.name, mode)
     os.replace(temp.name, where)
 print("Installiert: Videomaker OBS im Anwendungsmenü" + (" und auf dem Desktop." if desktop else "."))

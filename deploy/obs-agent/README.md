@@ -37,4 +37,4 @@ Mit `OBS_SCENE_EDITOR=1` am Agenten und einer aktiven, von Videomaker verwaltete
 
 ### Ubuntu-Desktop-App
 
-Optional lässt sich neben dem Agenten ein sichtbares Fenster installieren. **Videomaker OBS** zeigt den lokalen Status, wechselt Szenen und startet oder stoppt Aufnahmen. Das Web-Dashboard bleibt der Ort für Layouts, Overlays und Livestream-Steuerung. [Desktop-App installieren](desktop/README.md)
+**Videomaker OBS** zeigt im KDE-Infobereich, ob der lokale Agent, OBS und die Serververbindung erreichbar sind. Das Symbol öffnet eine reine Statusansicht und kann den Webbereich **OBS** öffnen. Szenen, Aufnahme, Overlays und Livestream werden ausschließlich im angemeldeten Web-Dashboard gesteuert. [Statusanzeige installieren](desktop/README.md)

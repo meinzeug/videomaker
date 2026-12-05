@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
+import {makeStatusReporter} from './status-local.mjs';
 import {runLocalLayout} from './layout-local.mjs';
 import {runSceneEdit,sceneEditorState,SceneEditRejected} from './scene-editor.mjs';
 
@@ -111,21 +112,25 @@ async function run(){
  if(supplied==='--config'&&process.argv[3])process.loadEnvFile(process.argv[3]);
  if(process.argv.includes('--check-config')){configuration();console.log('Konfiguration gültig.');return;}
  const cfg=configuration();
+ const report=makeStatusReporter(process.env.XDG_RUNTIME_DIR);
  let ack=null,running=true,lastError=null;
  process.on('SIGTERM',()=>{running=false;});process.on('SIGINT',()=>{running=false;});
  while(running){
   const obs=new Obs(cfg.local,cfg.password);
+  let state={connected:false};
   try{
-   let state={connected:false};
    try{state=await obs.snapshot(cfg.allowStream,cfg.allowSceneEdit);}catch{}
    const response=await fetch(cfg.endpoint,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.token},body:JSON.stringify({state,ack}),signal:AbortSignal.timeout(5000)});
    if(!response.ok)throw new Error('Serverstatus '+response.status);
    const value=await response.json();
+   if(!value||typeof value!=='object'||Array.isArray(value)||!Object.hasOwn(value,'next'))throw new Error('Unvollständige Agentenantwort');
+   await report(true,state.connected);
    ack=null;
    if(value.next&&commandId.test(value.next.id))ack={id:value.next.id,outcome:running&&state.connected?await execute(obs,value.next.command,cfg.allowStream,cfg.allowSceneEdit):'rejected'};
    if(lastError)console.log('Serververbindung wiederhergestellt.');
    lastError=null;
   }catch(error){
+   await report(false,state.connected);
    const msg=error instanceof Error?error.message:'Nicht erreichbar';
    if(lastError!==msg)console.error('OBS-Agent: '+msg);
    lastError=msg;
