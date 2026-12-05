@@ -34,3 +34,7 @@ Der Stream-Schalter ist aus, solange `OBS_ALLOW_STREAM=1` nicht am Server **und*
 ### Eigene Szenen und Text-Overlays
 
 Mit `OBS_SCENE_EDITOR=1` am Agenten und einer aktiven, von Videomaker verwalteten Layout-Sammlung zeigt das angemeldete Dashboard den Szeneneditor. Neue Szenen werden nicht automatisch auf Sendung geschaltet. Texte können nur in den vom Editor selbst angelegten Szenen bearbeitet werden; bestehende OBS-Szenen und gemeinsam verwendete Quellen werden nicht übernommen. Die Szenenbearbeitung ist während Aufnahme, Livestream oder virtueller Kamera gesperrt. Text ist der erste Overlay-Typ; Kamera-, Bild- und weitere Quellen sind noch nicht Teil des Editors.
+
+### Ubuntu-Desktop-App
+
+Optional lässt sich neben dem Agenten ein sichtbares Fenster installieren. **Videomaker OBS** zeigt den lokalen Status, wechselt Szenen und startet oder stoppt Aufnahmen. Das Web-Dashboard bleibt der Ort für Layouts, Overlays und Livestream-Steuerung. [Desktop-App installieren](desktop/README.md)
