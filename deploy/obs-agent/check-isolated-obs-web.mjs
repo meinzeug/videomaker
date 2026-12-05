@@ -24,19 +24,26 @@ const port=await new Promise((ok,no)=>{
 const base='http://127.0.0.1:'+port,password=randomBytes(18).toString('hex'),data=join(root,'web-data');
 await mkdir(data,{mode:0o700});
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],
- {cwd:repo,env:{PATH:process.env.PATH,HOME:process.env.HOME,VIDEOMAKER_PUBLIC_ORIGIN:base,SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_PASSWORD:password,DATA_DIR:data},stdio:['ignore','inherit','inherit']});
+ {cwd:repo,env:{PATH:process.env.PATH,HOME:process.env.HOME,VIDEOMAKER_PUBLIC_ORIGIN:base,SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_PASSWORD:password,DATA_DIR:data},detached:true,stdio:['ignore','inherit','inherit']});
+const stopServer=()=>{
+ if(server.pid)try{process.kill(-server.pid,'SIGTERM');}catch{}
+};
+for(const [sig,status] of [['SIGINT',130],['SIGTERM',143]])process.once(sig,()=>{
+ stopServer();process.exit(status);
+});
 let cookie;
 // A work environment may proxy global fetch; the test service is local only.
 process.env.NO_PROXY=[process.env.NO_PROXY,'127.0.0.1','localhost'].filter(Boolean).join(',');
 process.env.no_proxy=process.env.NO_PROXY;
-const call=(path,body,headers={})=>fetch(base+path,{method:body===undefined?'GET':'POST',
+const call=(path,body,headers={},ms=10500)=>fetch(base+path,{method:body===undefined?'GET':'POST',
  headers:{Origin:base,...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},
- body:body===undefined?undefined:Buffer.isBuffer(body)?body:JSON.stringify(body),signal:AbortSignal.timeout(10500)});
+ body:body===undefined?undefined:Buffer.isBuffer(body)?body:JSON.stringify(body),signal:AbortSignal.timeout(ms)});
 async function json(response,status){if(response.status!==status)throw Error('HTTP '+response.status+': '+await response.text());return response.json();}
 try{
  let ready=false,lastError;
- for(let i=0;i<80;i++){
-  try{const response=await call('/api/health');ready=response.ok;lastError='HTTP '+response.status;}
+ const deadline=Date.now()+15000;
+ while(Date.now()<deadline){
+  try{const response=await call('/api/health',undefined,{},1200);ready=response.ok;lastError='HTTP '+response.status;}
   catch(e){lastError=String(e.cause||e);}
   if(ready||server.exitCode!==null)break;
   await delay(250);
@@ -80,5 +87,5 @@ try{
  console.log('Isolierter Videomaker: genau ein Treffer am Zielskript; Retry mit gleicher Quittung, Nachbarprojekt leer; vertikaler Schnitt 1080×1920 mit AAC exportiert.');
 }finally{
  if(cookie)await call('/api/logout',{}).catch(()=>{});
- server.kill();
+ stopServer();
 }
