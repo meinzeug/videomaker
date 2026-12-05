@@ -90,3 +90,10 @@ bleibt der Take gesperrt. Der allgemeine OBS-Kanal wird nicht verwendet.
 Der Testmodus `FIXTURE_AGENT_UPLOAD=1` prüft die HTTP-Zustandsfolge mit
 synthetischen Nachrichten. Der laufende Beagle-Agent ist noch nicht daran
 angeschlossen.
+
+Der Agenten-Baustein `project-take-pump.mjs` kombiniert Statusabfrage,
+Bestätigung und Upload. Er bricht einen eigenen Take bei Verlust der
+Bestätigung ab und versucht niemals, normalen Desktop-OBS zu übernehmen.
+Er ist noch nicht im laufenden Agenten aktiviert. Als Nächstes muss der
+echte isolierte Recorder mit expliziter Quellenwahl angeschlossen und der
+Ablauf im Teleprompter ausgelöst werden.
