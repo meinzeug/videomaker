@@ -4,6 +4,9 @@ import {spawn,execFileSync} from 'node:child_process';
 import {writeFile,readFile,mkdir,access} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {request} from 'node:http';
+import Database from 'better-sqlite3';
+import {Readable} from 'node:stream';
+import {uploadSealedTake} from './take-upload.mjs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -21,10 +24,11 @@ const port=await new Promise((ok,no)=>{
  const s=createServer();
  s.once('error',no);s.listen(0,'127.0.0.1',()=>{const {port}=s.address();s.close(()=>ok(port));});
 });
+const agent=process.env.FIXTURE_AGENT_UPLOAD==='1',agentToken=randomBytes(32).toString('hex');
 const base='http://127.0.0.1:'+port,password=randomBytes(18).toString('hex'),data=join(root,'web-data');
 await mkdir(data,{mode:0o700});
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],
- {cwd:repo,env:{PATH:process.env.PATH,HOME:process.env.HOME,VIDEOMAKER_PUBLIC_ORIGIN:base,SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_PASSWORD:password,DATA_DIR:data},detached:true,stdio:['ignore','inherit','inherit']});
+ {cwd:repo,env:{PATH:process.env.PATH,HOME:process.env.HOME,VIDEOMAKER_PUBLIC_ORIGIN:base,SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_PASSWORD:password,DATA_DIR:data,OBS_AGENT_TOKEN:agentToken,OBS_PROJECT_UPLOAD_ENABLED:agent?'1':'0'},detached:true,stdio:['ignore','inherit','inherit']});
 const stopServer=()=>{
  if(server.pid)try{process.kill(-server.pid,'SIGTERM');}catch{}
 };
@@ -56,10 +60,28 @@ try{
  const path=id=>'/api/projects/'+id+'/recordings';
  const list=id=>call(path(id)).then(r=>json(r,200)).then(j=>j.recordings);
  const receipt={id:take,projectId:a.id,sizeBytes:media.length,sha256:expectedDigest};
- const upload=(id,blob=media)=>call(path(id),blob,{'Content-Type':'video/mp4','X-Recording-Id':take,'X-Content-Sha256':expectedDigest});
+ const ordinary=(id,blob=media)=>call(path(id),blob,{'Content-Type':'video/mp4','X-Recording-Id':take,'X-Content-Sha256':expectedDigest});
+ const agentHeaders={'X-Videomaker-Obs-Take':'1',Authorization:'Bearer '+agentToken};
+ const upload=agent?(id,blob=media,overrides={})=>fetch(base+path(id),{method:'POST',
+  headers:{...agentHeaders,'Content-Type':'video/mp4','X-Recording-Id':take,'X-Content-Sha256':expectedDigest,...overrides},
+  body:blob,signal:AbortSignal.timeout(10500)}):ordinary;
+ if(agent){
+  assert.equal((await upload(a.id)).status,403); // authenticated but not sealed
+  const database=new Database(join(data,'videomaker.sqlite'));
+  try{
+   database.prepare('INSERT INTO obs_project_takes(id,project_id,phase,sha256,size,mime) VALUES(?,?,?,?,?,?)')
+    .run(take,a.id,'ready',expectedDigest,media.length,'video/mp4');
+  }finally{database.close();}
+  assert.equal((await ordinary(a.id)).status,403);
+  assert.equal((await upload(a.id,media,{Authorization:'Bearer '+'0'.repeat(64)})).status,403);
+  assert.equal((await upload(a.id,media,{'X-Content-Sha256':'0'.repeat(64)})).status,403);
+  assert.equal((await upload(b.id)).status,403);
+ }else{
+  assert.equal((await call(path(a.id),media,{...agentHeaders,'Content-Type':'video/mp4','X-Recording-Id':take,'X-Content-Sha256':expectedDigest})).status,403);
+ }
  // Abort a real request after writing half a file. No artifact may be listed.
  await new Promise(resolve=>{
-  const partial=request(base+path(a.id),{method:'POST',headers:{Origin:base,Cookie:cookie,
+  const partial=request(base+path(a.id),{method:'POST',headers:{...(agent?agentHeaders:{Origin:base,Cookie:cookie}),
    'Content-Type':'video/mp4','Content-Length':media.length,'X-Recording-Id':take,'X-Content-Sha256':expectedDigest}});
   partial.once('error',()=>resolve());
   partial.write(media.subarray(0,Math.floor(media.length/2)));
@@ -67,11 +89,20 @@ try{
  });
  assert.deepEqual(await list(a.id),[]);
  // A changed file must not create data.
- assert.equal((await upload(a.id,otherMedia)).status,422);
+ const wrong=Buffer.from(media);wrong[wrong.length-1]^=1;
+ assert.equal((await upload(a.id,wrong)).status,422);
  assert.deepEqual(await list(a.id),[]);
- const first=await upload(a.id);assert.ok(first.ok);assert.deepEqual(await first.json(),receipt);
- const again=await upload(a.id);assert.ok(again.ok);assert.deepEqual(await again.json(),receipt);
- assert.equal((await upload(b.id)).status,409);
+ if(agent){
+  const options={server:base,token:agentToken,projectId:a.id,takeId:take,
+   source:{seal:{mime:'video/mp4',sizeBytes:media.length,sha256:expectedDigest},openBody:()=>Readable.from([media])}};
+  assert.deepEqual(await uploadSealedTake(options),receipt);
+  assert.deepEqual(await uploadSealedTake(options),receipt);
+ }else{
+  const first=await upload(a.id);assert.ok(first.ok);assert.deepEqual(await first.json(),receipt);
+  const again=await upload(a.id);assert.ok(again.ok);assert.deepEqual(await again.json(),receipt);
+ }
+ assert.equal((await upload(b.id)).status,agent?403:409);
+ if(agent){const db=new Database(join(data,'videomaker.sqlite'),{readonly:true});try{assert.equal(db.prepare('SELECT phase FROM obs_project_takes WHERE id=?').get(take).phase,'imported');}finally{db.close();}}
  assert.deepEqual(await list(b.id),[]);
  assert.deepEqual((await list(a.id)).map(x=>x.id),[take]);
  const recording=path(a.id)+'/'+take;
@@ -84,7 +115,7 @@ try{
  assert.ok(probe.streams.some(x=>x.codec_type==='video'&&x.codec_name==='h264'&&x.width===1080&&x.height===1920));
  assert.ok(probe.streams.some(x=>x.codec_type==='audio'&&x.codec_name==='aac'));
  assert.equal(hash(Buffer.from(await (await call(recording)).arrayBuffer())),expectedDigest);
- console.log('Isolierter Videomaker: genau ein Treffer am Zielskript; Retry mit gleicher Quittung, Nachbarprojekt leer; vertikaler Schnitt 1080×1920 mit AAC exportiert.');
+ console.log((agent?'Agent, exakt versiegelter Take: ':'Browser, Agentenzugriff deaktiviert: ')+'Isolierter Videomaker: genau ein Treffer am Zielskript; Retry mit gleicher Quittung, Nachbarprojekt leer; vertikaler Schnitt 1080×1920 mit AAC exportiert.');
 }finally{
  if(cookie)await call('/api/logout',{}).catch(()=>{});
  stopServer();

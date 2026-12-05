@@ -116,3 +116,9 @@ export function confirmObsTakeImport(db:Database.Database,receipt:Receipt,mime:T
 export function obsTakeState(db:Database.Database,scope:TakeScope,now=Date.now()):Phase|null{
  return db.transaction(()=>{age(db,now);return row(db,scope)?.phase??null;}).immediate();
 }
+
+/** In a mixed upload path, ordinary clients cannot claim an ID reserved by OBS. */
+export function isObsTakeId(db:Database.Database,id:string){
+ if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='obs_project_takes'").get())return false;
+ return !!db.prepare("SELECT 1 FROM obs_project_takes WHERE id=? AND phase<>'expired'").get(id);
+}

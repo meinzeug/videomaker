@@ -73,3 +73,12 @@ Er prüft die Übergabe an ein ausgewähltes Skript, Wiederholung, falsche
 Zieldatei, falsches Zielskript und den Hochformat-Schnitt in einer
 separaten Videomaker-Testkopie. Das ist weiterhin **kein** freigegebener
 automatischer Workflow im Dashboard.
+
+Der Agenten-Upload ist serverseitig getrennt freizuschalten
+(`OBS_PROJECT_UPLOAD_ENABLED=1`) und bleibt in Produktion deaktiviert.
+Er nimmt nur den bereits versiegelten Take mit exakt passendem Skript,
+Aufnahme-ID, Format, Byteanzahl und SHA-256 an und prüft das erneut beim
+Schreiben und Quittieren. Der normale Import kann keine reservierte
+OBS-Aufnahme-ID beanspruchen. Der synthetische Webtest kann beide Modi
+prüfen; beim agentenbasierten Modus muss nur für den Test
+`FIXTURE_AGENT_UPLOAD=1` gesetzt werden.

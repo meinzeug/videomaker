@@ -1,4 +1,6 @@
 import { authorized, sameOrigin, sessionAuthorized, sessionSignatureValid, sessionValue } from '@/lib/auth';
+import {obsAgentAuthorized} from '@/lib/obs-control';
+import {authorizeObsTakeBytes,confirmObsTakeImport,ensureObsTakeSchema,isObsTakeId,type TakeSeal} from '@/lib/obs-takes';
 import {sessionRevokedReadOnly} from '@/lib/session-revocations';
 import db from '@/lib/db';
 import { isRecordingId, MAX_RECORDING_SIZE, recordingPath, recordingsDir, type Recording } from '@/lib/recordings';
@@ -17,6 +19,11 @@ import { NextResponse } from 'next/server';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 type Context={params:Promise<{id:string}>};
+type UploadPermit={canCommit:()=>boolean;obs:boolean};
+const OBS_TAKE_HEADER='x-videomaker-obs-take';
+function agentCanUpload(req:Request){
+ return process.env.OBS_PROJECT_UPLOAD_ENABLED==='1'&&req.headers.get(OBS_TAKE_HEADER)==='1'&&obsAgentAuthorized(req.headers.get('authorization'));
+}
 function deletedResponse(){return NextResponse.json({code:'recording_deleted',error:'Diese Aufnahme wurde gelöscht. Für eine neue Aufnahme ist eine neue Aufnahme-ID erforderlich.'},{status:409,headers:{'Cache-Control':'private, no-store'}});}
 
 export async function GET(_req:Request,{params}:Context) {
@@ -27,7 +34,7 @@ export async function GET(_req:Request,{params}:Context) {
 }
 
 /** A receipt describes bytes read from the stored file, not merely the request. */
-async function existingReceipt(item:Recording, projectId:string, mime:string, length:number, expectedHash:string|null, heartbeat:()=>void, cameraRecordingId:string|null, credential:string) {
+async function existingReceipt(item:Recording, projectId:string, mime:string, length:number, expectedHash:string|null, heartbeat:()=>void, cameraRecordingId:string|null, permit:UploadPermit) {
  if(item.project_id!==projectId||item.mime!==mime||(length>0&&item.size!==length))return NextResponse.json({error:'Aufnahme-ID bereits für andere Daten vergeben.'},{status:409});
  let receipt;
  try {receipt=await recordingFileReceipt(recordingPath(item.id,item.mime),item.size,heartbeat);}
@@ -47,9 +54,11 @@ async function existingReceipt(item:Recording, projectId:string, mime:string, le
  try{result=database.transaction(()=>{
   // Logout and this check serialize under the same SQLite writer lock. An
   // already committed upload is never removed when a later receipt is denied.
-  if(!sessionAuthorized(database,credential))return 'unauthorized';
+  if(!permit.canCommit())return 'unauthorized';
   const stillPresent=database.prepare('SELECT 1 FROM project_recordings WHERE id=? AND project_id=? AND mime=? AND size=? AND created_at=?').get(item.id,projectId,item.mime,item.size,item.created_at);
   if(!stillPresent)return 'changed';
+  if(permit.obs&&!confirmObsTakeImport(database,{id:item.id,recordingId:item.id,projectId,
+   sha256:receipt.sha256,sizeBytes:receipt.sizeBytes},mime as TakeSeal['mime']))return 'unauthorized';
   if(cameraRecordingId&&(database.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('camera_project_claims','camera_project_upload_receipts','camera_remote_devices')").get() as {n:number}).n===3)
    recordCameraVerifiedUpload(database,cameraRecordingId,projectId,item.id,receipt.sha256,receipt.sizeBytes,Date.now());
   return 'ok';
@@ -63,8 +72,9 @@ async function existingReceipt(item:Recording, projectId:string, mime:string, le
 }
 
 export async function POST(req:Request,{params}:Context) {
- if(!await authorized()||!await sameOrigin(req))return NextResponse.json({error:'Nicht erlaubt'},{status:403});
- const credential=await sessionValue();
+ const obs=req.headers.has(OBS_TAKE_HEADER);
+ if(obs?!agentCanUpload(req):!await authorized()||!await sameOrigin(req))return NextResponse.json({error:'Nicht erlaubt'},{status:403});
+ const credential=obs?'':await sessionValue();
  const {id}=await params;
  const recordingId=(req.headers.get('x-recording-id') || '').toLowerCase();
  const rawCameraRecordingId=req.headers.get('x-camera-recording-id');
@@ -75,13 +85,24 @@ export async function POST(req:Request,{params}:Context) {
  const expectedHash=rawHash===null?null:rawHash.trim().toLowerCase();
  if(!isRecordingId(recordingId)||!['video/webm','video/mp4'].includes(mime)||!req.body||!Number.isSafeInteger(length)||length<0||
     (cameraRecordingId!==null&&(!isRecordingId(cameraRecordingId)||cameraUploadIdFor(cameraRecordingId,id)!==recordingId))||
+    (obs&&(cameraRecordingId!==null||expectedHash===null||length<=0))||
     (cameraRecordingId!==null&&(expectedHash===null||length<=0))||
     (expectedHash!==null&&(!/^[0-9a-f]{64}$/.test(expectedHash)||length<=0)))
   return NextResponse.json({error:'Ungültige Aufnahme.'},{status:400});
  if(length>MAX_RECORDING_SIZE)return NextResponse.json({error:'Die Aufnahme ist größer als 1 GB.'},{status:413});
- if(!db().prepare('SELECT 1 FROM projects WHERE id=?').get(id))return NextResponse.json({error:'Skript nicht gefunden'},{status:404});
+ if(!obs&&!db().prepare('SELECT 1 FROM projects WHERE id=?').get(id))return NextResponse.json({error:'Skript nicht gefunden'},{status:404});
+ const authDb=db();
+ const permit:UploadPermit={obs,canCommit:()=>obs
+  ? agentCanUpload(req)&&authorizeObsTakeBytes(authDb,{id:recordingId,projectId:id},recordingId,
+   {sha256:expectedHash!,sizeBytes:length,mime:mime as TakeSeal['mime']})
+  : sessionAuthorized(authDb,credential)&&!isObsTakeId(authDb,recordingId)};
  let deleted:boolean;
- try{db().exec(PROJECT_RECORDING_DELETION_SCHEMA);deleted=isRecordingTombstoned(db(),recordingId);}
+ try{
+  if(obs)ensureObsTakeSchema(authDb);
+  if(!permit.canCommit())return NextResponse.json({error:'Aufnahme nicht freigegeben.'},{status:403});
+  authDb.exec(PROJECT_RECORDING_DELETION_SCHEMA);
+  deleted=isRecordingTombstoned(authDb,recordingId);
+ }
  catch{return NextResponse.json({error:'Aufnahmeschutz ist auf diesem Server nicht verfügbar.'},{status:503});}
  let lease;
  try {lease=acquireRecordingUpload(db());}
@@ -93,7 +114,7 @@ export async function POST(req:Request,{params}:Context) {
   // connection. Discard without files, under the same bounded upload lease.
   try{
    // `authorized()` created the revocation table; never issue DDL per chunk.
-   const stillAuthorized=()=>{const secret=process.env.SESSION_SECRET;return !!secret&&sessionSignatureValid(credential)&&!sessionRevokedReadOnly(db(),secret,credential);};
+   const stillAuthorized=()=>{if(obs)return permit.canCommit();const secret=process.env.SESSION_SECRET;return !!secret&&sessionSignatureValid(credential)&&!sessionRevokedReadOnly(db(),secret,credential);};
    const result=await drainDeletedRecording(req.body.getReader(),length,MAX_RECORDING_SIZE,lease.check,stillAuthorized);
    if(result==='unauthorized')return NextResponse.json({error:'Sitzung abgelaufen.'},{status:403,headers:{'Cache-Control':'private, no-store'}});
    if(result==='timeout')return NextResponse.json({error:'Upload unterbrochen. Bitte erneut versuchen.'},{status:408});
@@ -101,7 +122,7 @@ export async function POST(req:Request,{params}:Context) {
    if(result==='incomplete')return NextResponse.json({error:'Die Aufnahme wurde nicht vollständig übertragen.'},{status:400});
    const confirmed=db().transaction(()=>{
     lease.check();
-    if(!sessionAuthorized(db(),credential))return 'unauthorized';
+    if(!permit.canCommit())return 'unauthorized';
     return isRecordingTombstoned(db(),recordingId)?'deleted':'changed';
    }).immediate();
    if(confirmed==='unauthorized')return NextResponse.json({error:'Sitzung abgelaufen.'},{status:403,headers:{'Cache-Control':'private, no-store'}});
@@ -130,7 +151,7 @@ export async function POST(req:Request,{params}:Context) {
    if(size!==existing.size)return NextResponse.json({error:'Aufnahme-ID bereits für andere Daten vergeben.'},{status:409});
    const digest=incoming.digest('hex');
    if(expectedHash&&digest!==expectedHash)return NextResponse.json({error:'Prüfsumme stimmt nicht. Die Aufnahme wurde nicht übernommen.'},{status:422});
-   return await existingReceipt(existing,id,mime,size,digest,lease.check,cameraRecordingId,credential);
+   return await existingReceipt(existing,id,mime,size,digest,lease.check,cameraRecordingId,permit);
   } catch(error) {
    if(error instanceof Error&&['UPLOAD_TIMEOUT','UPLOAD_LEASE_LOST'].includes(error.message))return NextResponse.json({error:'Upload unterbrochen. Bitte erneut versuchen.'},{status:408});
    return NextResponse.json({error:'Die Aufnahme wurde nicht vollständig übertragen.'},{status:400});
@@ -178,7 +199,7 @@ export async function POST(req:Request,{params}:Context) {
    lease.check();
    // Hold the writer lock from the final revocation check through the file
    // link and database commit, so a completed logout cannot overtake it.
-   if(!sessionAuthorized(db(),credential))return 'unauthorized';
+   if(!permit.canCommit())return 'unauthorized';
    if(!db().prepare('SELECT 1 FROM projects WHERE id=?').get(id))return 'missing';
    if(isRecordingTombstoned(db(),recordingId))return 'deleted';
    if(cameraRecordingId)assertCameraUploadConsistent(db(),cameraRecordingId);
@@ -206,7 +227,7 @@ export async function POST(req:Request,{params}:Context) {
    if(orphan.sha256!==incomingReceipt.sha256)return NextResponse.json({error:'Vorhandene Aufnahmedatei stimmt nicht überein.'},{status:409});
    const recovered=db().transaction(()=>{
     lease.check();
-    if(!sessionAuthorized(db(),credential))return 'unauthorized';
+    if(!permit.canCommit())return 'unauthorized';
     if(!db().prepare('SELECT 1 FROM projects WHERE id=?').get(id))return 'missing';
     if(isRecordingTombstoned(db(),recordingId))return 'deleted';
     if(cameraRecordingId)assertCameraUploadConsistent(db(),cameraRecordingId);
@@ -226,7 +247,7 @@ export async function POST(req:Request,{params}:Context) {
   lease.check();
   const saved=db().prepare('SELECT * FROM project_recordings WHERE id=? COLLATE NOCASE').get(recordingId) as Recording|undefined;
   if(!saved)return NextResponse.json({error:'Aufnahme konnte nicht bestätigt werden.'},{status:500});
-  const response=await existingReceipt(saved,id,mime,length,expectedHash ?? incomingReceipt.sha256,lease.check,cameraRecordingId,credential);
+  const response=await existingReceipt(saved,id,mime,length,expectedHash ?? incomingReceipt.sha256,lease.check,cameraRecordingId,permit);
   lease.check();
   if(response.status!==200)return response;
   const receipt=await response.json();
