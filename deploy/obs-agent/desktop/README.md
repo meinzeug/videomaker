@@ -18,3 +18,5 @@ Zum Diagnosetest, ohne etwas zu starten oder ändern:
     "$HOME/.local/share/videomaker-obs/desktop/window.py" --status
 
 Die Anzeige fragt den Loopback-WebSocket des normalen Agenten ab. Die OBS-Zugangsdaten werden weder im Fenster gezeigt noch dort gespeichert. Sie sendet keine OBS-Befehle, die etwas ändern.
+
+Das Kontrakurs-K bleibt bei jedem Verbindungszustand sichtbar. Sein kleiner Punkt ist grün, wenn OBS und Videomaker verbunden sind, andernfalls rot. Den genauen Zustand zeigt der Tooltip.

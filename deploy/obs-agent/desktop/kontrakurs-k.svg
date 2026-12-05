@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Kontrakurs K</title>
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="#17181c" stroke="#42434a"/>
+  <path fill="#f6f5f1" d="M8 6.5h4.5v8.25l7.2-8.25H25l-8.45 9.25L25 25.5h-5.65l-6.85-8.05v8.05H8z"/>
+  <circle cx="25.25" cy="24.8" r="3.3" fill="#ff3b45" stroke="#17181c" stroke-width="1.5"/>
+</svg>

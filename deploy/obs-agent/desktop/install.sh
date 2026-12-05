@@ -25,6 +25,7 @@ app="$agent/desktop"
 install -d -m 700 "$app"
 install -m 600 "$here/bridge.mjs" "$app/bridge.mjs"
 install -m 600 "$here/tray.py" "$app/tray.py"
+install -m 600 "$here/kontrakurs-k.svg" "$app/kontrakurs-k.svg"
 install -m 700 "$here/window.py" "$app/window.py"
 printf '%s\n' "$node" > "$app/node-path"
 install -d "$local_data/applications"
@@ -52,7 +53,8 @@ if any(ord(c) < 32 or ord(c) == 127 for c in exec_path):
 special = {"\\", chr(96), '"', "$"}
 argument = "".join("\\" + c if c in special else ("%%" if c == "%" else c) for c in exec_path)
 argument = argument.replace("\\", "\\\\")
-content = "[Desktop Entry]\nType=Application\nName=Videomaker OBS\nComment=Verbindung zwischen lokalem OBS Studio und Videomaker anzeigen\nIcon=network-transmit-receive\nExec=\"" + argument + "\"\nTerminal=false\nCategories=AudioVideo;Video;\n"
+icon = str(Path(exec_path).with_name("kontrakurs-k.svg")).replace("\\", "\\\\")
+content = "[Desktop Entry]\nType=Application\nName=Videomaker OBS\nComment=Verbindung zwischen lokalem OBS Studio und Videomaker anzeigen\nIcon=" + icon + "\nExec=\"" + argument + "\"\nTerminal=false\nCategories=AudioVideo;Video;\n"
 filename = "de.videomaker.ObsDesktop.desktop"
 entries = [(applications, 0o644, False)]
 if desktop:

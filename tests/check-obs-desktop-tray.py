@@ -67,10 +67,16 @@ def check_tray():
         def prop(key):
             return call(watcher, app.get_unique_name(), PATH, "org.freedesktop.DBus.Properties", "Get",
                         GLib.Variant("(ss)", (INTERFACE, key)), GLib.VariantType.new("(v)")).unpack()[0]
-        assert prop("IconName") == "network-transmit-receive"
+        assert prop("IconName") == ""
+        live = prop("IconPixmap")
+        assert [(w, h) for w, h, _ in live] == [(16, 16), (22, 22), (32, 32), (48, 48)]
+        assert all(len(blob) == w * h * 4 for w, h, blob in live)
+        assert any(bytes((255, 0x65, 0xdb, 0x9a)) in bytes(blob) for _, _, blob in live)
         assert "Videomaker online" in prop("ToolTip")[3]
         tray.update(False, "Verbindung getrennt")
-        assert prop("IconName") == "network-offline"
+        offline = prop("IconPixmap")
+        assert offline != live
+        assert any(bytes((255, 0xff, 0x3b, 0x45)) in bytes(blob) for _, _, blob in offline)
         call(watcher, app.get_unique_name(), PATH, INTERFACE, "Activate",
              GLib.Variant("(ii)", (0, 0)), GLib.VariantType.new("()"))
         assert clicks == [True]

@@ -1,5 +1,38 @@
 """A small read-only KDE StatusNotifierItem using the existing session D-Bus."""
-from gi.repository import Gio, GLib
+from functools import lru_cache
+from pathlib import Path
+
+import gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf, Gio, GLib
+
+ASSET = Path(__file__).with_name("kontrakurs-k.svg")
+SIZES = (16, 22, 32, 48)
+
+
+@lru_cache(maxsize=2)
+def logo_pixmaps(connected):
+    base = ASSET.read_bytes()
+    # The brand mark stays recognizable; only the small status dot changes.
+    svg = base.replace(b"#ff3b45", b"#65db9a") if connected else base
+    result = []
+    for size in SIZES:
+        loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        loader.set_size(size, size)
+        loader.write(svg)
+        loader.close()
+        pix = loader.get_pixbuf()
+        width, height, stride = pix.get_width(), pix.get_height(), pix.get_rowstride()
+        rgba = pix.get_pixels()
+        assert pix.get_n_channels() == 4 and pix.get_has_alpha()
+        argb = bytearray()
+        for y in range(height):
+            for x in range(width):
+                i = y * stride + x * 4
+                r, g, b, a = rgba[i:i + 4]
+                argb.extend((a, r, g, b))
+        result.append((width, height, bytes(argb)))
+    return result
 
 PATH = "/StatusNotifierItem"
 WATCHER = "org.kde.StatusNotifierWatcher"
@@ -37,7 +70,7 @@ class StatusTray:
         self.connection = connection
         self.activate = activate
         self.watch_changed = watch_changed
-        self.icon = "network-offline"
+        self.connected = False
         self.summary = "Verbindung wird geprüft …"
         self.registered = False
         self.epoch = 0
@@ -78,15 +111,17 @@ class StatusTray:
     def properties(self):
         title = "Videomaker OBS"
         strings = {"Category": "ApplicationStatus", "Id": "videomaker-obs", "Title": title,
-                   "Status": "Active", "IconName": self.icon, "IconThemePath": "",
+                   "Status": "Active", "IconName": "", "IconThemePath": "",
                    "OverlayIconName": "", "AttentionIconName": "", "AttentionMovieName": ""}
         values = {key: GLib.Variant("s", value) for key, value in strings.items()}
-        for name in ("IconPixmap", "OverlayIconPixmap", "AttentionIconPixmap"):
+        for name in ("OverlayIconPixmap", "AttentionIconPixmap"):
             values[name] = GLib.Variant("a(iiay)", [])
+        pixels = logo_pixmaps(self.connected)
         values.update({
+            "IconPixmap": GLib.Variant("a(iiay)", pixels),
             "WindowId": GLib.Variant("i", 0), "ItemIsMenu": GLib.Variant("b", False),
             "Menu": GLib.Variant("o", "/NO_DBUSMENU"),
-            "ToolTip": GLib.Variant("(sa(iiay)ss)", (self.icon, [], title, self.summary)),
+            "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", pixels, title, self.summary)),
         })
         return values
 
@@ -96,16 +131,15 @@ class StatusTray:
         invocation.return_value(GLib.Variant("()", ()))
 
     def update(self, connected, summary):
-        icon = "network-transmit-receive" if connected else "network-offline"
-        if icon == self.icon and summary == self.summary:
+        if connected == self.connected and summary == self.summary:
             return
-        self.icon, self.summary = icon, summary
+        self.connected, self.summary = connected, summary
         values = self.properties()
         self.connection.emit_signal(None, PATH, INTERFACE, "NewIcon", None)
         self.connection.emit_signal(None, PATH, INTERFACE, "NewToolTip", None)
         self.connection.emit_signal(
             None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
-            GLib.Variant("(sa{sv}as)", (INTERFACE, {k: values[k] for k in ("IconName", "ToolTip")}, [])),
+            GLib.Variant("(sa{sv}as)", (INTERFACE, {k: values[k] for k in ("IconPixmap", "ToolTip")}, [])),
         )
 
     def close(self):
