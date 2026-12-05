@@ -97,3 +97,10 @@ Bestätigung ab und versucht niemals, normalen Desktop-OBS zu übernehmen.
 Er ist noch nicht im laufenden Agenten aktiviert. Als Nächstes muss der
 echte isolierte Recorder mit expliziter Quellenwahl angeschlossen und der
 Ablauf im Teleprompter ausgelöst werden.
+
+Der Teleprompter zeigt bei aktiver Projektaufnahme den eigenen Start/Stopp und
+das Sprechsignal erst nach der bestätigten OBS-Aufnahme. Der Standard bleibt aus.
+`check-synthetic-recorder.mjs` prüft den echten isolierten OBS-Prozess; im
+Teleprompter-Browsertest sind ausschließlich OBS-Aufträge simuliert.
+Die echte, absichtlich ausgewählte Kamera- und Tonquelle und die gemeinsame
+Freigabe mit dem bestehenden Browser-Recorder bleiben Voraussetzungen für Produktion.
