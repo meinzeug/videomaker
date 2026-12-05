@@ -11,7 +11,7 @@ Zurück zur [Projektübersicht](../README.md).
 | Redaktion | Webrecherche mit Quellen, News-Paket-Archiv, manuelle Skripte und KI-Skriptentwürfe. |
 | KI-Chat | Separater Chat je News-Paket bzw. Skript. Er kann online suchen und Seiten abrufen; im Skript-Chat stehen bei Bedarf hinterlegte Quellen und Kanalvorgaben als Kontext bereit. Antworten vor Veröffentlichung redaktionell prüfen. |
 | Produktion | Browser-Teleprompter mit manuellem und sprachgeführtem Modus, Aufnahme im Browser sowie Bild- und Thumbnail-Vorschläge. |
-| Videoeditor | Gespeicherte Aufnahme als MP4-Ausschnitt exportieren, ohne das Original zu verändern. |
+| Videoeditor | Aufnahmen auf einer Mehrspur-Timeline schneiden und als neue Datei beim Skript ablegen. |
 | Kanäle | Skripte mehreren Kanälen zuordnen. Das veröffentlicht noch keine Inhalte auf den Plattformen. |
 | Finanzen | Vorläufige Einnahmen-/Ausgabenerfassung sowie separates Buchungsjournal; kein vollständiger Jahresabschluss. |
 
@@ -31,7 +31,7 @@ Unter „Kanäle“ können mehrere Kanäle mit Plattform und optionaler Kennung
 
 ## Videoeditor
 
-Der Videoeditor kann aus einer gespeicherten Aufnahme einen Ausschnitt zwischen 0,1 Sekunden und zehn Minuten als neue MP4-Datei beim selben Skript speichern. Das Original bleibt erhalten; eine vorhandene Audiospur wird übernommen. Auf dem Server müssen `ffmpeg`, `ffprobe` und `flock` sowie die Encoder `libx264` und AAC verfügbar sein. Die Bearbeitung wird auf einen Auftrag gleichzeitig begrenzt und kann einige Minuten dauern. Mehrspur- und KI-Schnitt sind noch nicht implementiert.
+Der [Videoeditor](freecut.md) läuft in derselben Videomaker-Oberfläche. Er übernimmt Medien des gewählten Skripts und speichert fertige MP4- oder WebM-Exporte als neue Dateien. Schnittprojekte und Arbeitskopien bleiben im Browserprofil; das Serveroriginal bleibt unverändert. Vor einem Produktionsbuild auch das Editor-Bundle erstellen.
 
 ## Finanzen: vorläufige Erfassung für die UG
 

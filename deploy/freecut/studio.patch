@@ -1,0 +1,456 @@
+diff --git a/src/components/ui/alert-dialog.tsx b/src/components/ui/alert-dialog.tsx
+index b917e6e..211e7ca 100644
+--- a/src/components/ui/alert-dialog.tsx
++++ b/src/components/ui/alert-dialog.tsx
+@@ -1,4 +1,5 @@
+ import * as React from 'react'
++import { StudioPortals } from '@/studio-bridge'
+ import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
+ 
+ import { cn } from '@/shared/ui/cn'
+@@ -27,7 +28,7 @@ const AlertDialogContent = React.forwardRef<
+   React.ElementRef<typeof AlertDialogPrimitive.Content>,
+   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
+ >(({ className, ...props }, ref) => (
+-  <AlertDialogPortal>
++  <AlertDialogPortal container={React.useContext(StudioPortals)}>
+     <AlertDialogOverlay />
+     <AlertDialogPrimitive.Content
+       ref={ref}
+diff --git a/src/components/ui/context-menu.tsx b/src/components/ui/context-menu.tsx
+index b6710a8..c91b874 100644
+--- a/src/components/ui/context-menu.tsx
++++ b/src/components/ui/context-menu.tsx
+@@ -1,6 +1,7 @@
+ 'use client'
+ 
+ import * as React from 'react'
++import { StudioPortals } from '@/studio-bridge'
+ import * as ContextMenuPrimitive from '@radix-ui/react-context-menu'
+ import { ChevronRight } from 'lucide-react'
+ 
+@@ -52,7 +53,7 @@ const ContextMenuContent = React.forwardRef<
+   React.ElementRef<typeof ContextMenuPrimitive.Content>,
+   React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Content>
+ >(({ className, ...props }, ref) => (
+-  <ContextMenuPrimitive.Portal>
++  <ContextMenuPrimitive.Portal container={React.useContext(StudioPortals)}>
+     <ContextMenuPrimitive.Content
+       ref={ref}
+       className={cn(
+diff --git a/src/components/ui/dialog.tsx b/src/components/ui/dialog.tsx
+index 6ec6a3b..d3f87b4 100644
+--- a/src/components/ui/dialog.tsx
++++ b/src/components/ui/dialog.tsx
+@@ -1,4 +1,5 @@
+ import * as React from 'react'
++import { StudioPortals } from '@/studio-bridge'
+ import * as DialogPrimitive from '@radix-ui/react-dialog'
+ import { X } from 'lucide-react'
+ import { useTranslation } from 'react-i18next'
+@@ -36,7 +37,7 @@ const DialogContent = React.forwardRef<
+ >(({ className, children, hideCloseButton, ...props }, ref) => {
+   const { t } = useTranslation()
+   return (
+-    <DialogPortal>
++    <DialogPortal container={React.useContext(StudioPortals)}>
+       <DialogOverlay />
+       <DialogPrimitive.Content
+         ref={ref}
+diff --git a/src/components/ui/dropdown-menu.tsx b/src/components/ui/dropdown-menu.tsx
+index d4a0d89..a6bdde5 100644
+--- a/src/components/ui/dropdown-menu.tsx
++++ b/src/components/ui/dropdown-menu.tsx
+@@ -1,6 +1,7 @@
+ 'use client'
+ 
+ import * as React from 'react'
++import { StudioPortals } from '@/studio-bridge'
+ import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
+ import { Check } from 'lucide-react'
+ 
+@@ -16,7 +17,7 @@ const DropdownMenuContent = React.forwardRef<
+     container?: HTMLElement | null
+   }
+ >(({ className, sideOffset = 4, container, ...props }, ref) => (
+-  <DropdownMenuPrimitive.Portal container={container ?? undefined}>
++  <DropdownMenuPrimitive.Portal container={React.useContext(StudioPortals) ?? container ?? undefined}>
+     <DropdownMenuPrimitive.Content
+       ref={ref}
+       sideOffset={sideOffset}
+diff --git a/src/components/ui/popover.tsx b/src/components/ui/popover.tsx
+index 53c1c7d..3303e0d 100644
+--- a/src/components/ui/popover.tsx
++++ b/src/components/ui/popover.tsx
+@@ -1,6 +1,7 @@
+ 'use client'
+ 
+ import * as React from 'react'
++import { StudioPortals } from '@/studio-bridge'
+ import * as PopoverPrimitive from '@radix-ui/react-popover'
+ 
+ import { cn } from '@/shared/ui/cn'
+@@ -13,7 +14,7 @@ const PopoverContent = React.forwardRef<
+   React.ElementRef<typeof PopoverPrimitive.Content>,
+   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
+ >(({ className, align = 'center', sideOffset = 4, ...props }, ref) => (
+-  <PopoverPrimitive.Portal>
++  <PopoverPrimitive.Portal container={React.useContext(StudioPortals)}>
+     <PopoverPrimitive.Content
+       ref={ref}
+       align={align}
+diff --git a/src/components/ui/select.tsx b/src/components/ui/select.tsx
+index 479aa8c..a5a3c7e 100644
+--- a/src/components/ui/select.tsx
++++ b/src/components/ui/select.tsx
+@@ -1,6 +1,7 @@
+ 'use client'
+ 
+ import * as React from 'react'
++import { StudioPortals } from '@/studio-bridge'
+ import * as SelectPrimitive from '@radix-ui/react-select'
+ import { Check, ChevronDown, ChevronUp } from 'lucide-react'
+ 
+@@ -64,7 +65,7 @@ const SelectContent = React.forwardRef<
+     container?: HTMLElement | null
+   }
+ >(({ className, children, position = 'popper', container, ...props }, ref) => (
+-  <SelectPrimitive.Portal container={container ?? undefined}>
++  <SelectPrimitive.Portal container={React.useContext(StudioPortals) ?? container ?? undefined}>
+     <SelectPrimitive.Content
+       ref={ref}
+       className={cn(
+diff --git a/src/components/ui/tooltip.tsx b/src/components/ui/tooltip.tsx
+index b124dd5..d49ebdc 100644
+--- a/src/components/ui/tooltip.tsx
++++ b/src/components/ui/tooltip.tsx
+@@ -1,4 +1,5 @@
+ import * as React from 'react'
++import { StudioPortals } from '@/studio-bridge'
+ import * as TooltipPrimitive from '@radix-ui/react-tooltip'
+ 
+ import { cn } from '@/shared/ui/cn'
+@@ -13,7 +14,7 @@ const TooltipContent = React.forwardRef<
+   React.ElementRef<typeof TooltipPrimitive.Content>,
+   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
+ >(({ className, sideOffset = 4, ...props }, ref) => (
+-  <TooltipPrimitive.Portal>
++  <TooltipPrimitive.Portal container={React.useContext(StudioPortals)}>
+     <TooltipPrimitive.Content
+       ref={ref}
+       sideOffset={sideOffset}
+diff --git a/src/features/editor/components/editor.tsx b/src/features/editor/components/editor.tsx
+index 302aad3..4f42bec 100644
+--- a/src/features/editor/components/editor.tsx
++++ b/src/features/editor/components/editor.tsx
+@@ -1,4 +1,5 @@
+-import { useEffect, useState, useRef, useCallback, memo, lazy, Suspense } from 'react'
++import { StudioBridge } from '@/studio-bridge'
++import { useContext, useEffect, useState, useRef, useCallback, memo, lazy, Suspense } from 'react'
+ import { useRouter } from '@tanstack/react-router'
+ import { useTranslation } from 'react-i18next'
+ import { createLogger, createOperationId } from '@/shared/logging/logger'
+@@ -390,6 +391,7 @@ export const LoadedEditor = memo(function LoadedEditor({
+ }: EditorProps) {
+   const { t } = useTranslation()
+   const router = useRouter()
++  const studio = useContext(StudioBridge)
+   const [exportDialogOpen, setExportDialogOpen] = useState(false)
+   const [bundleExportDialogOpen, setBundleExportDialogOpen] = useState(false)
+   const [renderQueueOpen, setRenderQueueOpen] = useState(false)
+@@ -674,7 +676,7 @@ export const LoadedEditor = memo(function LoadedEditor({
+       className="h-screen bg-background flex flex-col overflow-hidden"
+       style={editorLayoutCssVars as import('react').CSSProperties}
+       role="application"
+-      aria-label={t('editor.editor.appLabel')}
++      aria-label={studio ? 'Videomaker Schnittplatz' : t('editor.editor.appLabel')}
+     >
+       <AutoSaveController onSave={handleSave} />
+       <TimelineShortcutsController />
+diff --git a/src/features/editor/components/toolbar.tsx b/src/features/editor/components/toolbar.tsx
+index c472e7f..f5506c9 100644
+--- a/src/features/editor/components/toolbar.tsx
++++ b/src/features/editor/components/toolbar.tsx
+@@ -1,3 +1,5 @@
++import { useContext } from 'react'
++import { StudioBridge } from '@/studio-bridge'
+ import { memo, useEffect, useMemo, useRef, useState } from 'react'
+ import { useNavigate } from '@tanstack/react-router'
+ import { useTranslation } from 'react-i18next'
+@@ -85,6 +87,7 @@ export const Toolbar = memo(function Toolbar({
+   renderQueueCount = 0,
+ }: ToolbarProps) {
+   const navigate = useNavigate()
++  const studio = useContext(StudioBridge)
+   const { t } = useTranslation()
+   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false)
+   const [showShortcutsDialog, setShowShortcutsDialog] = useState(false)
+@@ -177,7 +180,7 @@ export const Toolbar = memo(function Toolbar({
+           variant="ghost"
+           size="icon"
+           className="h-8 w-8"
+-          onClick={handleBackClick}
++          onClick={handleBackClick} style={studio ? { display: "none" } : undefined}
+           data-tooltip={t('toolbar.backToProjects')}
+           data-tooltip-side="right"
+           aria-label={t('toolbar.backToProjectsAria')}
+@@ -229,6 +232,7 @@ export const Toolbar = memo(function Toolbar({
+           <DebugPopover projectId={projectId} />
+         )}
+ 
++        {!studio && <>
+         {/* Socials */}
+         <Button variant="outline" size="icon" className="h-7 w-7" asChild>
+           <a
+@@ -287,6 +291,7 @@ export const Toolbar = memo(function Toolbar({
+             />
+           )}
+         </Button>
++        </>}
+         <Button
+           variant="outline"
+           size="icon"
+diff --git a/src/features/export/components/export-dialog.tsx b/src/features/export/components/export-dialog.tsx
+index 22233e7..6368161 100644
+--- a/src/features/export/components/export-dialog.tsx
++++ b/src/features/export/components/export-dialog.tsx
+@@ -1,3 +1,5 @@
++import { useContext } from 'react'
++import { StudioBridge } from '@/studio-bridge'
+ import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+ import { useTranslation } from 'react-i18next'
+ import { Dialog, DialogContent } from '@/components/ui/dialog'
+@@ -80,6 +82,9 @@ function getDefaultCodecForFormat(format: 'mp4' | 'webm'): ExportSettings['codec
+ }
+ 
+ export function ExportDialog({ open, onClose, onOpenRenderQueue }: ExportDialogProps) {
++  const studio = useContext(StudioBridge)
++  const [studioSave, setStudioSave] = useState('')
++  const [studioSaving, setStudioSaving] = useState(false)
+   const { t } = useTranslation()
+   // Which sequence to export (Main or a standalone tab). Snapshotted when the
+   // dialog opens (reset to the active tab) and re-read when the picker changes.
+@@ -569,6 +574,7 @@ export function ExportDialog({ open, onClose, onOpenRenderQueue }: ExportDialogP
+   })
+ 
+   const fileSize = clientRender.result?.fileSize
++  const studioMime = clientRender.result?.mimeType.split(';', 1)[0]?.trim().toLowerCase()
+ 
+   return (
+     <Dialog open={open} onOpenChange={handleClose} modal>
+@@ -692,6 +698,20 @@ export function ExportDialog({ open, onClose, onOpenRenderQueue }: ExportDialogP
+             onDownload={downloadVideo}
+           />
+         )}
++        {studio && view === 'complete' && clientRender.result && (studioMime === 'video/mp4' || studioMime === 'video/webm') && (
++          <section aria-label="Export im Skript speichern" className="space-y-2">
++            <button type="button" className="rounded border px-3 py-2" disabled={studioSaving}
++              onClick={() => {
++                setStudioSaving(true)
++                setStudioSave('')
++                void studio(clientRender.result!.blob, studioMime).then(
++                  () => setStudioSave('Beim Skript gespeichert.'),
++                  (err: unknown) => setStudioSave(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.'),
++                ).finally(() => setStudioSaving(false))
++              }}>{studioSaving ? 'Wird gespeichert …' : 'Beim Skript speichern'}</button>
++            {studioSave && <p role="status">{studioSave}</p>}
++          </section>
++        )}
+ 
+         {/* Error View */}
+         {view === 'error' && (
+diff --git a/src/features/media-library/services/media-library-service.ts b/src/features/media-library/services/media-library-service.ts
+index 86813c3..65f789d 100644
+--- a/src/features/media-library/services/media-library-service.ts
++++ b/src/features/media-library/services/media-library-service.ts
+@@ -1218,6 +1218,11 @@ class MediaLibraryService {
+    * such as YouTube/Vimeo watch pages typically do not expose a fetchable
+    * media file and should be handled upstream.
+    */
++  async importStudioFile(file: File, projectId: string) {
++    if (!projectId || !file.size) throw new Error('Invalid studio recording')
++    return this.importMediaFileToOpfs(file, projectId)
++  }
++
+   async importMediaFromUrl(
+     url: string,
+     projectId: string,
+diff --git a/src/studio-bridge.ts b/src/studio-bridge.ts
+new file mode 100644
+index 0000000..961841f
+--- /dev/null
++++ b/src/studio-bridge.ts
+@@ -0,0 +1,5 @@
++import { createContext } from 'react'
++
++export const StudioBridge = createContext<((blob: Blob, mime: string) => Promise<void>) | null>(null)
++
++export const StudioPortals = createContext<HTMLElement | undefined>(undefined)
+diff --git a/src/studio-editor.css b/src/studio-editor.css
+new file mode 100644
+index 0000000..c2b2646
+--- /dev/null
++++ b/src/studio-editor.css
+@@ -0,0 +1,4 @@
++.vm-freecut-scope { color-scheme: dark; }
++.vm-freecut-scope > [role="application"] { height: 100%; }
++.vm-freecut-scope [role="application"] { --primary: #ff7200; --ring: #ff7200; }
++.vm-freecut-scope button:focus-visible { outline: 2px solid #ff7200; outline-offset: -2px; }
+diff --git a/src/studio-editor.tsx b/src/studio-editor.tsx
+new file mode 100644
+index 0000000..578fdd4
+--- /dev/null
++++ b/src/studio-editor.tsx
+@@ -0,0 +1,98 @@
++import './index.css'
++import './studio-editor.css'
++import { createRoot } from 'react-dom/client'
++import { RouterContextProvider, createMemoryHistory, createRouter } from '@tanstack/react-router'
++import { TooltipProvider } from '@/components/ui/tooltip'
++import { Toaster } from '@/components/ui/sonner'
++import { ErrorBoundary } from '@/components/error-boundary'
++import { Editor } from '@/features/editor/components/editor'
++import { getProject, createProject } from '@/infrastructure/storage'
++import { setWorkspaceRoot } from '@/infrastructure/storage/workspace-fs/root'
++import { bootstrapWorkspace } from '@/infrastructure/storage/workspace-fs/bootstrap'
++import { createProjectObject } from '@/features/projects/utils/project-helpers'
++import { CURRENT_SCHEMA_VERSION } from '@/shared/projects/migrations'
++import { useMediaLibraryStore } from '@/features/media-library/stores/media-library-store'
++import { mediaLibraryService } from '@/features/media-library/services/media-library-service'
++import { changeAppLanguage } from '@/i18n'
++import { routeTree } from './routeTree.gen'
++import { StudioBridge, StudioPortals } from './studio-bridge'
++
++const router = createRouter({ routeTree, history: createMemoryHistory() })
++let mounted = false
++
++interface Options {
++  projectId: string
++  title: string
++  format: 'vertical' | 'landscape'
++  onExport: (blob: Blob, mime: string) => Promise<void>
++}
++
++export async function mountStudioEditor(host: HTMLElement, options: Options) {
++  if (mounted) throw new Error('Der Editor wird bereits verwendet.')
++  if (!/^[\w-]{1,100}$/.test(options.projectId)) throw new Error('Ungültiges Skript.')
++  if (!navigator.storage?.getDirectory) throw new Error('Dieser Browser unterstützt den lokalen Schnittspeicher nicht.')
++  mounted = true
++  const root = createRoot(host)
++  const portals = document.createElement('div')
++  portals.className = 'vm-freecut-portals'
++  document.body.append(portals)
++  try {
++    const originRoot = await navigator.storage.getDirectory()
++    const workspace = await originRoot.getDirectoryHandle('videomaker-editor-v1', { create: true })
++    setWorkspaceRoot(workspace)
++    await bootstrapWorkspace(workspace)
++    const { projectId, format } = options
++    const vertical = format === 'vertical'
++    const project = await getProject(projectId) ?? await createProject(createProjectObject({
++      name: options.title.trim().slice(0, 100) || 'Videoschnitt',
++      width: vertical ? 1080 : 1920, height: vertical ? 1920 : 1080, fps: 30,
++    }, projectId))
++    await changeAppLanguage('de')
++    const props = { id: project.id, name: project.name, ...project.metadata }
++    const version = project.schemaVersion ?? CURRENT_SCHEMA_VERSION
++    root.render(
++      <ErrorBoundary level="app">
++        <RouterContextProvider router={router}>
++          <TooltipProvider delayDuration={300}>
++            <StudioPortals.Provider value={portals}>
++            <StudioBridge.Provider value={options.onExport}>
++              <Editor projectId={projectId} project={props} migration={{ storedSchemaVersion: version,
++                currentSchemaVersion: CURRENT_SCHEMA_VERSION, requiresUpgrade: version < CURRENT_SCHEMA_VERSION }} />
++              <Toaster />
++            </StudioBridge.Provider>
++            </StudioPortals.Provider>
++          </TooltipProvider>
++        </RouterContextProvider>
++      </ErrorBoundary>,
++    )
++    let closed = false
++    return {
++      async importRecording(file: File) {
++        if (closed) throw new Error('Der Editor ist geschlossen.')
++        await mediaLibraryService.importStudioFile(file, projectId)
++        const state = useMediaLibraryStore.getState()
++        if (!closed && state.currentProjectId === projectId) await state.loadMediaItems()
++      },
++      destroy() {
++        if (closed) return
++        closed = true
++        root.unmount()
++    portals.remove()
++        setWorkspaceRoot(null)
++        mounted = false
++      },
++    }
++  } catch (error) {
++    root.unmount()
++    portals.remove()
++    setWorkspaceRoot(null)
++    mounted = false
++    throw error
++  }
++}
++
++// The dashboard inserts the pinned module as a script in its own document.
++// Expose only this editor surface; no standalone navigation or service worker.
++Object.defineProperty(window, 'VideomakerEditor', {
++  value: { mountStudioEditor }, configurable: false, writable: false,
++})
+diff --git a/studio-editor.html b/studio-editor.html
+new file mode 100644
+index 0000000..671c2cc
+--- /dev/null
++++ b/studio-editor.html
+@@ -0,0 +1 @@
++<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Videomaker Studio</title></head><body><script type="module" src="/src/studio-editor.tsx"></script></body></html>
+diff --git a/vite.config.ts b/vite.config.ts
+index 3864dc0..a4143ca 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -46,6 +46,7 @@ function serviceWorkerVersionPlugin(): Plugin {
+ 
+ const oxlintConfig = JSON.parse(readFileSync(new URL('./.oxlintrc.json', import.meta.url), 'utf8'))
+ const oxfmtConfig = JSON.parse(readFileSync(new URL('./.oxfmtrc.json', import.meta.url), 'utf8'))
++const studioBuild = process.env.VIDEOMAKER_EDITOR_BUILD === '1'
+ const toolIgnorePatterns = [
+   'dist/**',
+   'coverage/**',
+@@ -57,6 +58,7 @@ const toolIgnorePatterns = [
+ 
+ // https://vite.dev/config/
+ export default defineConfig({
++  base: studioBuild ? '/editor-assets/' : '/',
+   lint: {
+     ...oxlintConfig,
+     ignorePatterns: toolIgnorePatterns,
+@@ -96,7 +98,7 @@ export default defineConfig({
+       },
+     },
+   },
+-  plugins: lazyPlugins(() => [react(), tailwindcss(), serviceWorkerVersionPlugin()]),
++  plugins: lazyPlugins(() => [react(), tailwindcss(), ...(!studioBuild ? [serviceWorkerVersionPlugin()] : [])]),
+   resolve: {
+     alias: {
+       '@': fileURLToPath(new URL('./src', import.meta.url)),
+@@ -124,6 +126,8 @@ export default defineConfig({
+   },
+   build: {
+     target: 'esnext',
++    manifest: studioBuild,
++    outDir: studioBuild ? 'dist-studio' : 'dist',
+     sourcemap: true,
+     // @mediabunny/ac3 is an intentionally large lazy decoder bundle (~1.1 MB minified).
+     // Keep warnings focused on unexpected growth rather than this known outlier.
+@@ -132,7 +136,7 @@ export default defineConfig({
+       // Multi-entry: the editor app (index.html) plus the headless render
+       // harness (headless.html), a UI-less entry that exposes window.freecut
+       // for the Node/Playwright headless render+edit CLI.
+-      input: {
++      input: studioBuild ? { studio: fileURLToPath(new URL('./studio-editor.html', import.meta.url)) } : {
+         main: fileURLToPath(new URL('./index.html', import.meta.url)),
+         headless: fileURLToPath(new URL('./headless.html', import.meta.url)),
+       },

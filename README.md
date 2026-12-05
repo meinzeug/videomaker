@@ -24,7 +24,7 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | **Skripte & Chat** | Texte selbst schreiben, aus einer Datei laden oder mit KI entwerfen. Der Chat ist an ein News-Paket oder Skript gebunden und kann Webseiten suchen und abrufen. Beim Skript stehen hinterlegte Quellen und Kanalvorgaben als Kontext bereit. |
 | **Bilder & Thumbnails** | Bildideen und Prompts erstellen oder Motive für YouTube (16:9) und TikTok (9:16) rendern lassen. |
 | **Teleprompter & Aufnahme** | Text per Tempo oder Stimme führen, spiegeln und dabei im Browser aufnehmen. Der geführte Dreh startet nach einem Countdown und zeigt „Jetzt sprechen“. Aufnahmen werden dem Skript zugeordnet. Mit KontraPrompter lassen sich Skripte auf Android öffnen. |
-| **Videoeditor** | Einen Ausschnitt als neue MP4 speichern: im Originalformat, 9:16 oder 16:9. Die Originalaufnahme bleibt erhalten. |
+| **Videoeditor** | Mehrspur-Timeline im Studio: Aufnahme übernehmen, schneiden und als neue Datei beim Skript speichern. Die Originalaufnahme bleibt erhalten. |
 | **Kanäle & Finanzen** | Skripte mehreren Kanälen zuweisen sowie Einnahmen, Ausgaben, Belege und Journalbuchungen erfassen. |
 
 > [!NOTE]
@@ -108,6 +108,7 @@ Dann [http://localhost:3000](http://localhost:3000) öffnen. Für `SESSION_SECRE
 
 ```bash
 npm test       # Tests
+bash deploy/freecut/build.sh  # Editor-Bundle aus festgelegtem Fork-Stand
 npm run build  # Produktionsbuild
 ```
 
@@ -153,6 +154,7 @@ tests/           Automatisierte Tests
 ### Weiterführende Dokumentation
 
 - [Funktionen, Konfiguration und Deployment](docs/handbuch.md)
+- [Videoeditor: Bedienung, Speicher und Updates](docs/freecut.md)
 - [Architektur und Datenhaltung](ARCHITECTURE.md)
 - [Kanalvorgaben und KI-Chat](docs/kanal-vorgaben-und-chat.md)
 - [KontraPrompter-APK](docs/kontraprompter-apk.md)

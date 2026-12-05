@@ -19,6 +19,7 @@ ssh "$DEPLOY_HOST" 'set -eu
   rm /etc/videomaker.env.new
   cd /opt/videomaker
   npm ci --no-audit --no-fund
+  bash deploy/freecut/build.sh
   npm run build
   chown -R videomaker:videomaker /opt/videomaker
   install -m 0644 deploy/videomaker.service /etc/systemd/system/videomaker.service
