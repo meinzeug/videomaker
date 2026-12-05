@@ -51,3 +51,25 @@ begrenzte, separat geprüfte Remux-Kopie implementieren.
 ```sh
 node --experimental-strip-types --test tests/obs-take*.test.mjs
 ```
+
+## Reproduzierbarer Test mit echtem OBS
+
+Die Regression startet eine separate OBS-Instanz mit eigenem Konfigurationsverzeichnis,
+virtuellem X11-Display und einer privaten Linux-Netzwerkumgebung mit ausschließlich
+Loopback. Sie verwendet ein erzeugtes Farbbild und einen Sinuston, keine Gerätequellen.
+Normales OBS, dessen Profile und dessen Aufnahmeordner bleiben außen vor.
+
+Auf Beagle 100 wurden OBS 32.2.0, verifiziertes Start/Stopp, der von Stopp
+zurückgelieferte exakte Pfad, ein dekodierbares Hybrid-MP4 mit H.264/AAC
+sowie die Prüfsumme über Wiederholungen verifiziert. Der erzeugte Nachbarclip
+blieb unverändert.
+
+```sh
+bash deploy/obs-agent/check-isolated-obs-take.sh
+```
+
+Der optionale Modus `--web` benötigt zuvor `npm ci` und `npm run build`.
+Er prüft die Übergabe an ein ausgewähltes Skript, Wiederholung, falsche
+Zieldatei, falsches Zielskript und den Hochformat-Schnitt in einer
+separaten Videomaker-Testkopie. Das ist weiterhin **kein** freigegebener
+automatischer Workflow im Dashboard.
