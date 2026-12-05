@@ -11,7 +11,8 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
 
-const root=process.env.FIXTURE_ROOT,take=process.env.FIXTURE_TAKE;
+const root=process.env.FIXTURE_ROOT;
+let take=process.env.FIXTURE_TAKE;
 assert.ok(root&&take);
 const repo=fileURLToPath(new URL('../..',import.meta.url));
 await access(join(repo,'.next','BUILD_ID'));
@@ -28,7 +29,7 @@ const agent=process.env.FIXTURE_AGENT_UPLOAD==='1',agentToken=randomBytes(32).to
 const base='http://127.0.0.1:'+port,password=randomBytes(18).toString('hex'),data=join(root,'web-data');
 await mkdir(data,{mode:0o700});
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],
- {cwd:repo,env:{PATH:process.env.PATH,HOME:process.env.HOME,VIDEOMAKER_PUBLIC_ORIGIN:base,SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_PASSWORD:password,DATA_DIR:data,OBS_AGENT_TOKEN:agentToken,OBS_PROJECT_UPLOAD_ENABLED:agent?'1':'0'},detached:true,stdio:['ignore','inherit','inherit']});
+ {cwd:repo,env:{PATH:process.env.PATH,HOME:process.env.HOME,VIDEOMAKER_PUBLIC_ORIGIN:base,SESSION_SECRET:randomBytes(32).toString('hex'),ADMIN_PASSWORD:password,DATA_DIR:data,OBS_AGENT_TOKEN:agentToken,OBS_PROJECT_UPLOAD_ENABLED:agent?'1':'0',OBS_PROJECT_CAPTURE_ENABLED:agent?'1':'0'},detached:true,stdio:['ignore','inherit','inherit']});
 const stopServer=()=>{
  if(server.pid)try{process.kill(-server.pid,'SIGTERM');}catch{}
 };
@@ -57,6 +58,28 @@ try{
  assert.equal(login.status,200);cookie=login.headers.get('set-cookie').split(';',1)[0];
  const create=title=>call('/api/projects',{title,script:'Synthetischer OBS-Probedreh',thumbnail:'',broll:[],sources:[]}).then(r=>json(r,201));
  const a=await create('Testskript Ziel'), b=await create('Testskript Nachbar');
+ const capture=id=>'/api/projects/'+id+'/obs-take';
+ const generation=crypto.randomUUID();
+ const beat=(isolatedReady,report=null)=>call('/api/obs/agent/project-take',{generation,isolatedReady,report},{Authorization:'Bearer '+agentToken});
+ if(agent){
+  assert.equal((await call(capture(a.id),{type:'start'})).status,409);
+  assert.deepEqual(await json(await beat(true),200),{accepted:true,next:null});
+  const reserved=await json(await call(capture(a.id),{type:'start'}),202);
+  assert.equal(reserved.phase,'reserved');
+  take=reserved.id;
+  const scope={id:take,projectId:a.id};
+  assert.deepEqual((await json(await beat(true),200)).next,{type:'start',...scope});
+  assert.equal((await json(await beat(false),200)).next,null);
+  assert.equal((await call(capture(b.id),{type:'stop',id:take})).status,409);
+  assert.equal((await call(capture(a.id),{type:'stop',id:take})).status,409);
+  assert.equal((await json(await beat(false,{type:'started',...scope}),200)).accepted,true);
+  assert.equal((await json(await call(capture(a.id),{type:'stop',id:take}),202)).phase,'stop_pending');
+  assert.deepEqual((await json(await beat(false),200)).next,{type:'stop',...scope});
+  assert.equal((await json(await beat(false),200)).next,null);
+ }else{
+  assert.deepEqual(await json(await call(capture(a.id)),200),{enabled:false});
+  assert.equal((await beat(true)).status,404);
+ }
  const path=id=>'/api/projects/'+id+'/recordings';
  const list=id=>call(path(id)).then(r=>json(r,200)).then(j=>j.recordings);
  const receipt={id:take,projectId:a.id,sizeBytes:media.length,sha256:expectedDigest};
@@ -67,11 +90,8 @@ try{
   body:blob,signal:AbortSignal.timeout(10500)}):ordinary;
  if(agent){
   assert.equal((await upload(a.id)).status,403); // authenticated but not sealed
-  const database=new Database(join(data,'videomaker.sqlite'));
-  try{
-   database.prepare('INSERT INTO obs_project_takes(id,project_id,phase,sha256,size,mime) VALUES(?,?,?,?,?,?)')
-    .run(take,a.id,'ready',expectedDigest,media.length,'video/mp4');
-  }finally{database.close();}
+  assert.equal((await json(await beat(false,{type:'sealed',id:take,projectId:b.id,seal:{sha256:expectedDigest,sizeBytes:media.length,mime:'video/mp4'}}),200)).accepted,false);
+  assert.equal((await json(await beat(false,{type:'sealed',id:take,projectId:a.id,seal:{sha256:expectedDigest,sizeBytes:media.length,mime:'video/mp4'}}),200)).accepted,true);
   assert.equal((await ordinary(a.id)).status,403);
   assert.equal((await upload(a.id,media,{Authorization:'Bearer '+'0'.repeat(64)})).status,403);
   assert.equal((await upload(a.id,media,{'X-Content-Sha256':'0'.repeat(64)})).status,403);

@@ -122,3 +122,8 @@ export function isObsTakeId(db:Database.Database,id:string){
  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='obs_project_takes'").get())return false;
  return !!db.prepare("SELECT 1 FROM obs_project_takes WHERE id=? AND phase<>'expired'").get(id);
 }
+
+export function obsTakeOwnerPhase(db:Database.Database,owner:TakeOwner){
+ const existing=row(db,owner);
+ return existing?.generation===owner.generation?existing.phase:null;
+}

@@ -82,3 +82,11 @@ Schreiben und Quittieren. Der normale Import kann keine reservierte
 OBS-Aufnahme-ID beanspruchen. Der synthetische Webtest kann beide Modi
 prüfen; beim agentenbasierten Modus muss nur für den Test
 `FIXTURE_AGENT_UPLOAD=1` gesetzt werden.
+
+Der separate Projekt-Steuerkanal ist hinter `OBS_PROJECT_CAPTURE_ENABLED=1`
+und der Upload-Freigabe verborgen. Er liefert Start/Stopp nur einmal an
+eine frische, exklusive Recorder-Generation aus. Verfällt diese Zuordnung,
+bleibt der Take gesperrt. Der allgemeine OBS-Kanal wird nicht verwendet.
+Der Testmodus `FIXTURE_AGENT_UPLOAD=1` prüft die HTTP-Zustandsfolge mit
+synthetischen Nachrichten. Der laufende Beagle-Agent ist noch nicht daran
+angeschlossen.
