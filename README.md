@@ -28,7 +28,7 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | **Kanäle & Finanzen** | Skripte mehreren Kanälen zuweisen sowie Einnahmen, Ausgaben, Belege und Journalbuchungen erfassen. |
 
 > [!NOTE]
-> **Status:** Keine automatische Veröffentlichung, kein Mehrspur- oder KI-Schnitt. Die OBS-Anbindung ist für den gekoppelten Ubuntu-Rechner eingerichtet und getestet. Livestream-Start ist dort deaktiviert. Die Web-Fernsteuerung der Smartphone-Kamera ist nicht für Produktion freigegeben. Die Finanzfunktionen ersetzen keinen Jahresabschluss und belegen keine GoBD-Konformität.
+> **Status:** Keine automatische Veröffentlichung, kein Mehrspur- oder KI-Schnitt. Die OBS-Anbindung ist für den gekoppelten Ubuntu-Rechner eingerichtet und getestet. Der bestätigungspflichtige Stream-Schalter ist eingerichtet; ein öffentlicher Teststream wurde nicht gesendet. Die Web-Fernsteuerung der Smartphone-Kamera ist nicht für Produktion freigegeben. Die Finanzfunktionen ersetzen keinen Jahresabschluss und belegen keine GoBD-Konformität.
 
 ## Vom Thema zum Clip
 
@@ -63,6 +63,8 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 - Unter **Finanzen** lassen sich Einnahmen, Ausgaben und Belege erfassen. Das separate **Buchungsjournal** unterstützt ausgeglichene Buchungen, Storno, CSV-Export und eine [Zeitraumauswertung](docs/ug-ledger-period.md). Es übernimmt die separaten Finanzvorgänge nicht automatisch. Das ist keine DATEV-Schnittstelle und kein Ersatz für ein Backup.
 
 ## OBS Studio auf Ubuntu
+
+Im angemeldeten Videomaker links **OBS** öffnen, oder direkt [zur OBS-Seite](https://videomaker.dorfspy.de/#obs). Auf Ubuntu zeigt ein kleines Symbol im KDE-Infobereich nur die Verbindung an; gesteuert wird im Web.
 
 **Verifiziert:** Videomaker auf DorfSpy steuert OBS Studio auf Beagle 100. Über die produktive Dashboard-Schnittstelle wurden Szenenwechsel, Aufnahme-Start und Aufnahme-Stopp bestätigt. Eine kurze Testaufnahme in einer leeren Szene ergab eine lesbare H.264-Videodatei. Die ursprüngliche Programmszene, Audioeinstellungen und der Aufnahmeordner wurden danach wiederhergestellt.
 
