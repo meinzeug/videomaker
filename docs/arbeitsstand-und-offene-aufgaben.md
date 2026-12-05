@@ -52,3 +52,9 @@ Diese Stände sind nicht automatisch produktiv und können bei späterer Fortset
 - Separates Modul für ein Ubuntu-Gerät mit ausgehender HTTPS-Verbindung und lokaler OBS-WebSocket-Steuerung. Bestehende Android-/Teleprompter-Verträge unverändert. [Betriebsanleitung](../deploy/obs-agent/README.md).
 - Die Funktion ist ohne eigenen Agenten-Token aus. Streamsteuerung erfordert eine getrennte Freigabe auf Server und Agent. Für die Funktionsprüfung siehe `npm test`, `npm run build` und `node scripts/check-obs-integration.cjs`. Ein Protokolltest mit simuliertem OBS ist kein Nachweis für die konkrete Ubuntu-Installation oder Freigabe in Produktion.
 - Stand 4. Dezember 2026: Die Dateiprüfung für die projektgebundene OBS-Aufnahmeübergabe ist separat testbar, aber nicht mit dem Agenten verbunden. Kein automatischer Upload. Nächster Schritt: projektgebundenen Start/Stopp mit eindeutiger Aufnahmeidentität nachweisen, das tatsächliche OBS-Containerformat prüfen und die Übergabe mit demselben Take nach einem unterbrochenen Upload ohne Duplikate testen.
+
+### OBS-Websteuerung (5. Dezember 2026)
+
+- Die Live-Startbestätigung bindet den Befehl an Szene und Szenensammlung. Der Stream-Schalter braucht Server- und Agentenfreigabe; der Automationsendpunkt kann nicht live gehen. Den echten Ausgang nicht durch einen öffentlichen Teststream prüfen.
+- Der eigene Szeneneditor unterstützt neue Szenen und Text-Overlays in verwalteten Layouts, ohne fremde Szenen zu bearbeiten. Die lokale Agentenfreigabe ist getrennt von der Streamfreigabe.
+- [Aufnahmeübergabe](obs-projektaufnahme-uebergabe.md): Datenbank-Zuordnung und Byte-Nachweis sind vorbereitet. Gemeinsames OBS-WebSocket bietet kein atomares Stoppen der nur zu diesem Skript gehörenden Aufnahme. Automatische Übergabe nicht aktivieren, bevor ein exklusiver Aufnahmeweg und Wiederholung ohne Duplikate Ende zu Ende geprüft sind.

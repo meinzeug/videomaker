@@ -69,8 +69,9 @@ Kontrakurs Studio ist das Web-Dashboard. KontraPrompter ist die zugehörige Andr
 | Funktion | Stand |
 | :--- | :--- |
 | **Verbindungsstatus & Szenen** | Das Dashboard zeigt den Ubuntu-Agenten, OBS, aktive Szene, Szenenliste sowie Aufnahme- und Streamstatus. |
-| **OBS steuern** | Szenenwechsel und Aufnahme Start/Stopp sind verfügbar. Livestream-Befehle sind auf Beagle 100 nicht freigegeben. |
+| **OBS steuern** | Szenenwechsel und Aufnahme Start/Stopp sind verfügbar. Livestream-Start/Stopp ist optional im angemeldeten Dashboard verfügbar; der Start verlangt die Bestätigung der aktiven Szene und Szenensammlung. Ohne Freigabe am Server und Agenten bleibt der Schalter aus. Kein Stream über den allgemeinen Automationszugang. |
 | **Layouts erzeugen** | Videomaker erstellt eigene OBS-Profile und Szenensammlungen in 9:16 und 16:9 mit Moderation, Intro und Outro. Kanalname, Titel und Namenszeile steuern die Einblendungen. Die Vorlage nutzt einen neutralen Hintergrund; eine Kameraquelle wird dabei nicht automatisch aktiviert. |
+| **Eigene Szenen und Text-Overlays** | Im aktivierten Szeneneditor lassen sich eigene Szenen anlegen und deren Text-Overlays ändern. Eine neue Szene geht nicht automatisch auf Sendung. Kamera- und Bildquellen sind noch nicht Teil des Editors. |
 | **Sichere Verbindung** | Der Agent meldet sich ausgehend per HTTPS. Direkte Zugriffe auf OBS-Port 4455 von anderen Geräten werden auf Beagle 100 blockiert. |
 | **Aufnahmedateien** | OBS speichert lokal. Über **Vorhandenes Video importieren** kann eine ausgewählte MP4- oder WebM-Datei einem Skript zugeordnet werden. Eine automatische Übernahme aus OBS und direkter MKV-Import sind noch nicht aktiv. |
 

@@ -1,10 +1,12 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {sessionFetch} from './session-fetch';
+import ObsSceneEditor from './obs-scene-editor';
+import type {SceneEditorState} from '../deploy/obs-agent/scene-edit-contract.mjs';
 
 type View={
  enabled:boolean; online?:boolean; allowStream?:boolean;
- state?:{connected:boolean;layoutEnabled?:boolean;scene?:string;scenes?:string[];recording?:boolean;streaming?:boolean}|null;
+ state?:{connected:boolean;layoutEnabled?:boolean;streamCollection?:string;sceneEditor?:SceneEditorState;scene?:string;scenes?:string[];recording?:boolean;streaming?:boolean}|null;
  command?:{id:string;phase:string;outcome:string|null}|null;
 };
 const labels:Record<string,string>={queued:'Wartet auf den Agenten',delivered:'An OBS übergeben',expired:'Vor der Übergabe abgelaufen',uncertain:'Ergebnis unbekannt. OBS-Status prüfen.',applied:'Von OBS bestätigt',rejected:'Von OBS nicht ausgeführt'};
@@ -56,7 +58,13 @@ export default function ObsPanel(){
     <div><button type="button" onClick={()=>void command({type:'layout',format:'vertical',brand:layoutBrand.trim(),title:layoutTitle.trim(),byline:layoutByline.trim()})}>Hochformat aktivieren</button>{' '}
     <button type="button" onClick={()=>void command({type:'layout',format:'landscape',brand:layoutBrand.trim(),title:layoutTitle.trim(),byline:layoutByline.trim()})}>Querformat aktivieren</button></div>
    </fieldset>}
-   {view.allowStream&&<button type="button" disabled={waiting} onClick={()=>{if(window.confirm(state.streaming?'Livestream stoppen?':'Livestream jetzt öffentlich starten?'))void command({type:'stream',active:!state.streaming});}}>{state.streaming?'Stream stoppen':'Stream starten'}</button>}
+   {state.sceneEditor&&<ObsSceneEditor key={state.sceneEditor.collection} editor={state.sceneEditor} disabled={waiting||!!state.recording||!!state.streaming} command={command}/>}
+   {view.allowStream&&state.streamCollection&&<button type="button" disabled={waiting||(!state.streaming&&!state.scene)} onClick={()=>{
+    if(state.streaming){if(window.confirm('Laufenden OBS-Livestream stoppen?'))void command({type:'stream',active:false});return;}
+    if(window.confirm('Jetzt mit „'+state.scene+'“ aus „'+state.streamCollection+'“ an das in OBS konfigurierte Ziel senden? Kamera und Ton können live sein.'))
+     void command({type:'stream',active:true,confirmLive:true,scene:state.scene,collection:state.streamCollection});
+   }}>{state.streaming?'Livestream stoppen':'Livestream starten'}</button>}
+   {(!view.allowStream||!state.streamCollection)&&<p>Livestream-Steuerung ist nicht freigegeben.</p>}
   </>}
   {view.command&&<p role="status">{labels[view.command.outcome||view.command.phase]||'Status unbekannt'}</p>}
   {error&&<p role="alert">{error}</p>}

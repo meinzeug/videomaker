@@ -26,3 +26,11 @@ Für einen vorbereitenden lokalen Test, der die alte Programmszene am Ende wiede
 `take-file.mjs` ist eine noch nicht aktivierte Linux-Dateiprüfung für die spätere Aufnahmeübergabe. Sie akzeptiert nur den exakten, von `StopRecord` gemeldeten Pfad im privaten Verzeichnis des zugehörigen Takes. Sie durchsucht keine anderen Aufnahmen, weist symbolische und harte Links zurück und gibt den bereits geöffneten Dateideskriptor zurück, damit der Pfad für das Lesen nicht erneut geöffnet werden muss. Die Endung ist nur ein erster Filter, keine Prüfung des Videoinhalts.
 
 Vor einer Aktivierung fehlen die bestätigte Zuordnung von Start und Stopp zum selben Skript, der Schutz vor zwischenzeitlich manuell gestarteten Aufnahmen, Medienprüfung bzw. gegebenenfalls MKV-Remux und ein wiederholbarer Upload ohne doppelte Einträge. Bis dahin steht im Projekt der manuelle Import von MP4/WebM zur Verfügung. Die lokale Dateiprüfung lässt sich unter Linux mit `node --test tests/obs-take-file.test.mjs` testen.
+
+### Livestream aus dem Web-Dashboard
+
+Der Stream-Schalter ist aus, solange `OBS_ALLOW_STREAM=1` nicht am Server **und** am lokalen OBS-Agenten gesetzt ist. Die reguläre Automationsschnittstelle kann keinen Stream starten oder stoppen. Im angemeldeten Dashboard zeigt die Startbestätigung Szene und Szenensammlung; der lokale Agent gleicht diese erneut ab. OBS sendet an sein dort konfiguriertes Ziel. Kein Stream-Schlüssel wird im Dashboard angezeigt oder geschrieben. Zum Testen nur eine isolierte Umgebung mit simuliertem OBS bzw. einem eindeutig lokalen Ziel verwenden. Die Freigabe allein startet nichts.
+
+### Eigene Szenen und Text-Overlays
+
+Mit `OBS_SCENE_EDITOR=1` am Agenten und einer aktiven, von Videomaker verwalteten Layout-Sammlung zeigt das angemeldete Dashboard den Szeneneditor. Neue Szenen werden nicht automatisch auf Sendung geschaltet. Texte können nur in den vom Editor selbst angelegten Szenen bearbeitet werden; bestehende OBS-Szenen und gemeinsam verwendete Quellen werden nicht übernommen. Die Szenenbearbeitung ist während Aufnahme, Livestream oder virtueller Kamera gesperrt. Text ist der erste Overlay-Typ; Kamera-, Bild- und weitere Quellen sind noch nicht Teil des Editors.

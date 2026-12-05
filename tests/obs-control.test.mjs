@@ -33,7 +33,8 @@ test('expired or uncertain commands never redeliver and disconnected agent canno
 });
 test('strict stream opt-in, validation and body limits',async()=>{
  assert.equal(parseObsCommand({type:'stream',active:true},false),null);
- assert.deepEqual(parseObsCommand({type:'stream',active:true},true),{type:'stream',active:true});
+ assert.equal(parseObsCommand({type:'stream',active:true},true),null);
+ assert.deepEqual(parseObsCommand(streamStart,true),streamStart);
  assert.equal(parseObsBeat({state:ready,ack:{id:'wrong',outcome:'applied'}}),null);
  assert.equal(await readObsJson(new Request('http://localhost',{method:'POST',headers:{'content-type':'application/json'},body:'{"example":42}'}),5), null);
  assert.throws(()=>configuration({OBS_AGENT_SERVER:'https://example.test',OBS_AGENT_TOKEN:'a'.repeat(43),OBS_AGENT_OBS_URL:'ws://example.test:4455'}),/localhost/);
@@ -61,4 +62,32 @@ test('layout commands are allowlisted and only reach a ready and capable agent',
  const result=obsEnqueue(d,command,()=>true,at);
  assert.equal(result.status,202);
  assert.deepEqual(obsBeat(d,{state:{...ready,layoutEnabled:true},ack:null},false,at+1),{id:result.id,command});
+});
+
+const streamStart={type:'stream',active:true,confirmLive:true,scene:'Intro',collection:'Managed'};
+test('stream start is refused on a stale confirmed scene at enqueue or delivery',()=>{
+ const d=db(), state={...ready,streamCollection:'Managed'};
+ obsBeat(d,{state:ready,ack:null},true,at);
+ assert.equal(obsEnqueue(d,streamStart,()=>true,at).status,409);
+ obsBeat(d,{state,ack:null},true,at+1);
+ assert.equal(obsEnqueue(d,{...streamStart,scene:'Studio'},()=>true,at+1).status,409);
+ assert.equal(obsEnqueue(d,streamStart,()=>true,at+1).status,202);
+ assert.equal(obsBeat(d,{state:{...state,scene:'Studio'},ack:null},true,at+2),null);
+ assert.equal(obsView(d,at+2).command.outcome,'rejected');
+});
+test('agent checks the scene and collection before issuing StartStream',async()=>{
+ const calls=[];let scene='Studio', collection='Personal';
+ const obs={request:async type=>{calls.push(type);return {
+  GetStreamStatus:{outputActive:false},GetCurrentProgramScene:{currentProgramSceneName:scene},
+  GetSceneCollectionList:{currentSceneCollectionName:collection}
+ }[type];}};
+ assert.equal(await execute(obs,streamStart,false),'rejected');
+ assert.equal(calls.length,0);
+ assert.equal(await execute(obs,streamStart,true),'rejected');
+ scene='Intro';
+ assert.equal(await execute(obs,streamStart,true),'rejected');
+ assert.ok(!calls.includes('StartStream'));
+ collection='Managed';
+ assert.equal(await execute(obs,streamStart,true),'applied');
+ assert.equal(calls.filter(x=>x==='StartStream').length,1);
 });

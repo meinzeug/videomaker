@@ -1,8 +1,9 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type Database from 'better-sqlite3';
+import {parseSceneEdit,parseSceneEditorState,type SceneEdit,type SceneEditorState} from '../deploy/obs-agent/scene-edit-contract.mjs';
 
-export type ObsCommand = { type: 'scene'; scene: string } | { type: 'record' | 'stream'; active: boolean } | { type:'layout'; format:'vertical'|'landscape'; brand?:string; title?:string; byline?:string };
-type AgentState = { connected: false } | { connected: true; scene: string; scenes: string[]; layoutEnabled?:boolean; recording: boolean; streaming: boolean };
+export type ObsCommand = SceneEdit | { type: 'scene'; scene: string } | { type: 'record'; active: boolean } | { type:'stream'; active:false } | { type:'stream'; active:true; scene:string; collection:string; confirmLive:true } | { type:'layout'; format:'vertical'|'landscape'; brand?:string; title?:string; byline?:string };
+type AgentState = { connected: false } | { connected: true; scene: string; scenes: string[]; layoutEnabled?:boolean; streamCollection?:string; sceneEditor?:SceneEditorState; recording: boolean; streaming: boolean };
 type CommandRow = { id: string; payload: string; phase: string; result: string | null };
 const nowWindow = 12_000;
 const own = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -16,6 +17,7 @@ export function obsAgentAuthorized(value:string|null) {
 }
 export function parseObsCommand(value:unknown, stream:boolean): ObsCommand | null {
  const v=own(value);
+ if(v?.type==='sceneEdit') return parseSceneEdit(v);
  if(v?.type==='scene' && name(v.scene)) return {type:'scene',scene:v.scene};
  if(v?.type==='layout'&&(v.format==='vertical'||v.format==='landscape')){
   const limits={brand:32,title:78,byline:60}, result:Extract<ObsCommand,{type:'layout'}>={type:'layout',format:v.format};
@@ -26,7 +28,12 @@ export function parseObsCommand(value:unknown, stream:boolean): ObsCommand | nul
   }
   return result;
  }
- if((v?.type==='record'||(stream&&v?.type==='stream'))&&typeof v.active==='boolean') return {type:v.type,active:v.active};
+ if(v?.type==='record'&&typeof v.active==='boolean') return {type:'record',active:v.active};
+ if(stream&&v?.type==='stream'){
+  if(v.active===false)return {type:'stream',active:false};
+  if(v.active===true&&v.confirmLive===true&&name(v.scene)&&name(v.collection))
+   return {type:'stream',active:true,scene:v.scene,collection:v.collection,confirmLive:true};
+ }
  return null;
 }
 export function parseObsBeat(value:unknown) {
@@ -35,7 +42,8 @@ export function parseObsBeat(value:unknown) {
  let state:AgentState={connected:false};
  if(s.connected) {
   if(!name(s.scene)||!Array.isArray(s.scenes)||s.scenes.length>150||!s.scenes.every(name)||typeof s.recording!=='boolean'||typeof s.streaming!=='boolean') return null;
-  state={connected:true,scene:s.scene,scenes:[...new Set(s.scenes)],recording:s.recording,streaming:s.streaming,...(s.layoutEnabled===true?{layoutEnabled:true}:{})};
+  const sceneEditor=parseSceneEditorState(s.sceneEditor);
+  state={connected:true,...(sceneEditor?{sceneEditor}:{}),scene:s.scene,scenes:[...new Set(s.scenes)],recording:s.recording,streaming:s.streaming,...(s.layoutEnabled===true?{layoutEnabled:true}:{}),...(name(s.streamCollection)?{streamCollection:s.streamCollection}:{})};
  }
  const outcome=a?.outcome;
  if(v?.ack!=null && (!a || typeof a.id!=='string' || !/^[0-9a-f-]{36}$/.test(a.id) || (outcome!=='applied'&&outcome!=='rejected'&&outcome!=='uncertain'))) return null;
@@ -60,6 +68,11 @@ export function obsView(db:Database.Database, now=Date.now()) {
  const phase=command&&command.expires<=now?(command.phase==='queued'?'expired':command.phase==='delivered'?'uncertain':command.phase):command?.phase;
  return {online,state:online&&row?JSON.parse(row.state) as AgentState:null,command:command?{id:command.id,phase,outcome:command.result}:null};
 }
+function sceneEditAvailable(command:SceneEdit,state:Extract<AgentState,{connected:true}>){
+ const editor=state.sceneEditor;
+ return editor?.collection===command.collection&&!state.recording&&!state.streaming&&
+  (command.action==='createScene'||editor.scenes.some(scene=>scene.id===command.sceneId));
+}
 export function obsEnqueue(db:Database.Database, command:ObsCommand, valid:()=>boolean, now=Date.now()) {
  return db.transaction(()=>{
   if(!valid()) return {status:403,error:'Nicht erlaubt.'} as const;
@@ -67,12 +80,18 @@ export function obsEnqueue(db:Database.Database, command:ObsCommand, valid:()=>b
   const view=obsView(db,now);
   if(!view.state?.connected) return {status:409,error:'OBS ist nicht verbunden.'} as const;
   if(command.type==='layout'&&(!view.state.layoutEnabled||view.state.recording||view.state.streaming)) return {status:409,error:'Layoutwechsel benötigt einen aktuellen OBS-Agenten ohne laufende Aufnahme oder Stream.'} as const;
+  if(command.type==='stream'&&!canDeliverStream(command,view.state)) return {status:409,error:'Streamsteuerung nicht verfügbar oder die bestätigte Szene hat sich geändert.'} as const;
+  if(command.type==='sceneEdit'&&!sceneEditAvailable(command,view.state))return {status:409,error:'Szenenbearbeitung benötigt die passende aktive Videomaker-Szenensammlung ohne laufende Aufnahme oder Stream.'} as const;
   if(command.type==='scene'&&!view.state.scenes.includes(command.scene)) return {status:400,error:'Szene nicht verfügbar.'} as const;
   if(view.command?.phase==='queued'||view.command?.phase==='delivered') return {status:409,error:'Ein OBS-Befehl ist noch offen.'} as const;
   const id=randomUUID();
   db.prepare("INSERT INTO obs_agent_commands VALUES(?,?,?,?, 'queued',NULL)").run(id,now,now+15_000,JSON.stringify(command));
   return {status:202,id} as const;
  }).immediate();
+}
+function canDeliverStream(command:Extract<ObsCommand,{type:'stream'}>,state:Extract<AgentState,{connected:true}>) {
+ return !!state.streamCollection && (!command.active ||
+  (!state.streaming && command.scene===state.scene && command.collection===state.streamCollection));
 }
 export function obsBeat(db:Database.Database, beat:NonNullable<ReturnType<typeof parseObsBeat>>, stream:boolean, now=Date.now()) {
  return db.transaction(()=>{
@@ -83,7 +102,7 @@ export function obsBeat(db:Database.Database, beat:NonNullable<ReturnType<typeof
   const row=db.prepare("SELECT id,payload,phase,result FROM obs_agent_commands WHERE phase='queued' ORDER BY rowid LIMIT 1").get() as CommandRow|undefined;
   if(!row) return null;
   const command=parseObsCommand(JSON.parse(row.payload),stream);
-  if(!command||(command.type==='layout'&&!beat.state.layoutEnabled)) {
+  if(!command||(command.type==='layout'&&!beat.state.layoutEnabled)||(command.type==='stream'&&!canDeliverStream(command,beat.state))||(command.type==='sceneEdit'&&!sceneEditAvailable(command,beat.state))) {
    db.prepare("UPDATE obs_agent_commands SET phase='done',result='rejected' WHERE id=?").run(row.id);
    return null;
   }
