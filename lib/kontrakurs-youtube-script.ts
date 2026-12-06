@@ -21,6 +21,13 @@ const goodbye=/(?:\b(?:tschüss|ciao|bis bald|bis dann|bis demnächst|bis zum n�
 const noGreeting=/\b(?:ohne\s+(?:eine?\s+)?|kein(?:e|en|er)?\s+)(?:Begrüßung|Intro)\b/iu;
 const noOutro=/\b(?:ohne\s+(?:eine?\s+)?|kein(?:e|en|er)?\s+)(?:Verabschiedung|Outro|Abspann|CTA|Call.to.Action|Handlungsaufforderung)\b/iu;
 
+const months=/^\s+(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|\d{1,2}\.\d{2,4}\b)/iu;
+function sentenceStops(text:string) {
+ return [...text.matchAll(/[.!?…](?=\s|$)/gu)].filter(match=>!(
+  match[0]==='.'&&/\b\d{1,2}$/u.test(text.slice(0,match.index))&&months.test(text.slice(match.index+1))
+ ));
+}
+
 export function completeKontrakursYouTubeScript(script:string,overrides=''):string {
  let result=script.trim();
  if(!result)return script;
@@ -28,7 +35,7 @@ export function completeKontrakursYouTubeScript(script:string,overrides=''):stri
   const openings=[...result.matchAll(brandedGreeting)].filter(match=>!/[„“”"»«]/u.test((result[match.index-1]??'')+(result[match.index+match[0].length]??'')));
   const opener=openings.find(match=>{
    const intro=result.slice(0,match.index);
-   const count=(intro.match(/[.!?…](?=\s)/gu)||[]).length;
+   const count=sentenceStops(intro).length;
    return match.index<=230&&count>=1&&count<=2;
   });
   for(const entry of openings.toReversed()){
@@ -40,7 +47,7 @@ export function completeKontrakursYouTubeScript(script:string,overrides=''):stri
   }
   result=result.trim();
   if(!opener){
-   const boundary=result.slice(0,230).match(/[.!?…](?=\s|$)/u);
+   const boundary=sentenceStops(result).find(stop=>stop.index<230);
    const at=boundary?.index===undefined?0:boundary.index+1;
    result=[result.slice(0,at).trim(),greeting,result.slice(at).trim()].filter(Boolean).join('\n\n');
   }

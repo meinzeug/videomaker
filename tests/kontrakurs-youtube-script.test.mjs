@@ -43,3 +43,10 @@ test('live regression: a Daumen da is a like and Bis dann remains the sole farew
  assert.equal(result.includes('Like'),false);
  assert.equal(finish(result),result);
 });
+
+test('live regression: falls back after the first full sentence, not inside a date',()=>{
+ const script='Die Reform soll zum 1. Januar beginnen. Die Einigung fehlt noch.';
+ const result=finish(script);
+ assert.match(result,/^Die Reform soll zum 1\. Januar beginnen\.\s+Moin, hier ist Kontrakurs\./);
+ assert.equal(finish(result),result);
+});
