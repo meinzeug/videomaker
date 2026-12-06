@@ -329,3 +329,15 @@ test('Kontrakurs YouTube gets one opening and one full close even when the model
   assert.ok(state.readGrokParts(db,id).every(part=>!part.response.includes('Moin, hier ist Kontrakurs')));
  });
 });
+
+test('planned writer receives the optional whole-episode minute target and per-part budget',async()=>{
+ const selected={...options('standard'),targetMinutes:2.5};
+ await isolated(['Einstieg','Schluss'],null,selected,async({db,claim,calls})=>{
+  const result=await runGrokFlow(db,claim,true,()=>{});
+  assert.equal(result.state,'received');
+  const prompt=i=>calls[i].messages.find(message=>message.role==='user').content;
+  for(let i=0;i<3;i++)assert.match(prompt(i),/2,5 Minuten.*325 bis 375/);
+  assert.match(prompt(1),/Auf diesen Teil entfallen ungefähr 163 bis 188/);
+  assert.match(prompt(2),/Auf diesen Teil entfallen ungefähr 319 bis 369/);
+ });
+});
