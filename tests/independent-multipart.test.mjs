@@ -313,3 +313,19 @@ for(const variant of ['clean','still-internal']) test(`one targeted repair handl
   assert.equal(calls.length,4,'there is at most one targeted repair');
  });
 });
+
+test('Kontrakurs YouTube gets one opening and one full close even when the model omits both',async()=>{
+ const channel={id:'22222222-2222-4222-8222-222222222222',name:'Kontra-Kurs',platform:'youtube',handle:'@kontra-kurs'};
+ await isolated(['Aufhänger','Einordnung','Schluss'],channel,null,async({db,claim,calls})=>{
+  const result=await runGrokFlow(db,claim,true,()=>{});
+  const script=JSON.parse(result.responseText).script;
+  assert.match(script,/^Abschnitt 1 enthält eine belegte Aussage\.\s+Moin, hier ist Kontrakurs\./);
+  assert.match(script,/Abschnitt 3 enthält eine belegte Aussage\.\s+Lass ein Like da, schreib deine Meinung in die Kommentare, abonniere Kontrakurs und aktiviere die Glocke\. Bis zum nächsten Mal\. Tschüss!$/);
+  assert.equal((script.match(/Moin, hier ist Kontrakurs/g)||[]).length,1);
+  assert.equal(calls.length,4,'no additional paid model request');
+  assert.match(calls[1].messages[1].content,/Aufhänger.*direkt danach.*Begrüßung/);
+  assert.match(calls[2].messages[1].content,/ohne neue Begrüßung/);
+  assert.match(calls[3].messages[1].content,/konkreten Frage.*Kommentieren.*Liken.*Abonnieren.*Glocke.*Verabschiedung/);
+  assert.ok(state.readGrokParts(db,id).every(part=>!part.response.includes('Moin, hier ist Kontrakurs')));
+ });
+});
