@@ -1,3 +1,4 @@
+import {isOpenRouterGpt62} from './openrouter-model.ts';
 /** Persistente KI-Chats: Skriptdiskussion und Kanal-Vorgaben. Der Chat hat nur lesenden Zugriff und Web-Suche. */
 export const CHAT_KINDS=['script','channel_dramaturgy','channel_instructions'] as const;
 export type ChatKind=typeof CHAT_KINDS[number];
@@ -39,7 +40,7 @@ async function openStream(messages:unknown[],tools:unknown[]):Promise<Response> 
  if(!process.env.OPENROUTER_API_KEY)throw new Error('OpenRouter-API-Schlüssel fehlt.');
  let last:Response|null=null;
  for(const model of chatModels()){
-  const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENROUTER_API_KEY}`,'Content-Type':'application/json','HTTP-Referer':'https://videomaker.dorfspy.de','X-Title':'Kontrakurs Videomaker'},body:JSON.stringify({model,stream:true,max_tokens:32000,tools,max_tool_calls:14,messages}),signal:AbortSignal.timeout(570000)});
+  const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENROUTER_API_KEY}`,'Content-Type':'application/json','HTTP-Referer':'https://videomaker.dorfspy.de','X-Title':'Kontrakurs Videomaker'},body:JSON.stringify({model,...(isOpenRouterGpt62(model)?{reasoning:{effort:'low'}}:{}),stream:true,max_tokens:32000,tools,max_tool_calls:14,messages}),signal:AbortSignal.timeout(570000)});
   if(response.ok)return response;
   last=response;
   if(response.status<500&&response.status!==404)break;

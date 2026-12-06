@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import {isOpenRouterGpt62} from './openrouter-model.ts';
 import {beginGrokAttempt,finishGrokAttempt,type Usage,type GrokAttemptPhase} from './grok-state.ts';
 
 export class GrokProviderError extends Error {status:number;uncertain:boolean;constructor(status:number,uncertain:boolean,message:string){super(message);this.status=status;this.uncertain=uncertain;}}
@@ -71,7 +72,7 @@ export async function grokCompletion(db:Database.Database,id:string,phase:Phase,
    const ordinal=beginGrokAttempt(db,id,phase,model,new Date().toISOString(),deps.authorize);
    let response:Response;const signal=AbortSignal.timeout(deps.timeoutMs??120000);
    try{
-    response=await withAbort(fetcher('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','HTTP-Referer':'https://videomaker.dorfspy.de','X-Title':'Kontrakurs Studio'},body:JSON.stringify({model,temperature:phase==='facts'?0.3:0.85,top_p:0.95,...tokenLimit,response_format:phase==='facts'?{type:'json_object'}:deps.partsRepair?PART_REPAIR_RESPONSE_FORMAT:deps.metadataOnly?METADATA_RESPONSE_FORMAT:phase.startsWith('part')&&!deps.partFinal?PART_RESPONSE_FORMAT:scriptResponseFormat(!!deps.kontrakurs),reasoning:{enabled:false},provider:{require_parameters:true},messages:[{role:'system',content:system},...(deps.partSystem?[{role:'system',content:deps.partSystem}]:[]),{role:'user',content:prompt}]}),signal}),signal);
+    response=await withAbort(fetcher('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','HTTP-Referer':'https://videomaker.dorfspy.de','X-Title':'Kontrakurs Studio'},body:JSON.stringify({model,...(isOpenRouterGpt62(model)?{reasoning:{effort:'low'}}:{temperature:phase==='facts'?0.3:0.85,top_p:0.95,reasoning:{enabled:false}}),...tokenLimit,response_format:phase==='facts'?{type:'json_object'}:deps.partsRepair?PART_REPAIR_RESPONSE_FORMAT:deps.metadataOnly?METADATA_RESPONSE_FORMAT:phase.startsWith('part')&&!deps.partFinal?PART_RESPONSE_FORMAT:scriptResponseFormat(!!deps.kontrakurs),provider:{require_parameters:true},messages:[{role:'system',content:system},...(deps.partSystem?[{role:'system',content:deps.partSystem}]:[]),{role:'user',content:prompt}]}),signal}),signal);
    }catch{
     finishGrokAttempt(db,id,phase,ordinal,'unknown',null,null,new Date().toISOString());
     console.info(JSON.stringify({event:'script_provider_attempt',phase,model,status:'unknown',costUsd:null}));

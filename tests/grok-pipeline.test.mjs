@@ -270,3 +270,21 @@ test('script output budget uses provider default unless explicitly configured',a
   assert.equal(Object.hasOwn(calls[0],'max_tokens'),false);assert.equal(calls[1].max_tokens,16000);assert.equal(calls.length,2);
  }finally{if(oldKey===undefined)delete process.env.OPENROUTER_API_KEY;else process.env.OPENROUTER_API_KEY=oldKey;if(oldMax===undefined)delete process.env.SCRIPT_MAX_TOKENS;else process.env.SCRIPT_MAX_TOKENS=oldMax;db.close();}
 });
+
+test('GPT-6.2 Astra sends supported reasoning options and keeps strict output',async()=>{
+ const {db}=fixture(),old=process.env.OPENROUTER_API_KEY;process.env.OPENROUTER_API_KEY='test-only';
+ try{
+  const result=await grokCompletion(db,id,'facts',FACT_SHEET_SYSTEM,'fixture',{primary:'openai/gpt-6.2-astra',fallback:'openai/gpt-6.2-astra'},{
+   fetch:async(_url,init)=>{
+    const payload=JSON.parse(init.body);
+    assert.deepEqual(payload.reasoning,{effort:'low'});
+    assert.equal('temperature' in payload,false);
+    assert.equal('top_p' in payload,false);
+    assert.equal(payload.response_format.type,'json_object');
+    assert.equal(payload.provider.require_parameters,true);
+    return response(JSON.stringify(rawFacts),{model:'openai/gpt-6.2-astra'});
+   },
+  });
+  assert.equal(result.usage.model,'openai/gpt-6.2-astra');
+ }finally{if(old===undefined)delete process.env.OPENROUTER_API_KEY;else process.env.OPENROUTER_API_KEY=old;db.close();}
+});
