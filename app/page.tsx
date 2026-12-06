@@ -1,3 +1,4 @@
+import './globals.css';
 import { authorized } from '@/lib/auth';
 import { cameraRemoteEnabled } from '@/lib/camera-remote-feature';
 import Studio from './studio';

@@ -3,8 +3,9 @@
 import {useEffect,useRef,useState} from 'react';
 import {Clapperboard} from 'lucide-react';
 import type {Project} from './studio-types';
+import standalone from './editor/editor-shell.module.css';
 
-type Recording={id:string;created_at:string;mime:string;size:number};
+export type EditorRecording={id:string;created_at:string;mime:string;size:number};
 type Editor={importRecording(file:File):Promise<void>;destroy():void};
 type EditorOptions={projectId:string;title:string;format:'vertical'|'landscape';onExport(blob:Blob,mime:string):Promise<void>};
 type Engine={mountStudioEditor(host:HTMLElement,options:EditorOptions):Promise<Editor>};
@@ -68,39 +69,51 @@ function recordingsPath(id:string){return `/api/projects/${encodeURIComponent(id
 
 export default function VideoEditor({projects,initialProjectId}:{projects:Project[];initialProjectId?:string}){
  const [projectId,setProjectId]=useState(initialProjectId||'');
- const [format,setFormat]=useState<EditorFormat>('vertical');
  const selected=projects.find(project=>project.id===projectId);
  if(!projects.length)return <section className="video-editor-empty"><Clapperboard size={28}/><h2>Bereit für deinen Schnitt?</h2><p>Lege zuerst ein Skript an.</p></section>;
  return <section className="video-editor vm-editor">
   <div className="section-heading large"><div><p className="eyebrow">PRODUKTION</p><h1>Videoeditor<span>.</span></h1><p>Wähle dein Skript. Der Schnittplatz öffnet sich in einem eigenen Tab.</p></div></div>
   <div className="vm-editor-project"><label>Skript <select value={selected?.id||''} onChange={event=>setProjectId(event.target.value)}><option value="">Skript auswählen</option>{projects.map(project=><option key={project.id} value={project.id}>{project.title}</option>)}</select></label></div>
-  {selected&&<div className="vm-editor-project">
-   <label>Startformat <select value={format} onChange={event=>setFormat(event.target.value==='landscape'?'landscape':'vertical')}><option value="vertical">Hochformat 9:16</option><option value="landscape">Querformat 16:9</option></select></label>
-   <a className="primary vm-editor-launch" href={`/editor/${encodeURIComponent(selected.id)}?format=${format}`} target="_blank" rel="noopener noreferrer">Schnitt im neuen Tab öffnen</a>
-  </div>}
+  {selected&&<EditorLaunch key={selected.id} projectId={selected.id}/>}
  </section>;
 }
 
-export function Workspace({project,initialFormat}:{project:Pick<Project,'id'|'title'>;initialFormat:EditorFormat}){
- const host=useRef<HTMLDivElement>(null),editor=useRef<Editor|null>(null);
- const [active,setActive]=useState<EditorFormat|null>(initialFormat);
- const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
- const [recordings,setRecordings]=useState<Recording[]|null>(null);
+function EditorLaunch({projectId}:{projectId:string}){
+ const [format,setFormat]=useState<EditorFormat>('vertical');
  const [recordingId,setRecordingId]=useState('');
- const [status,setStatus]=useState(''),[error,setError]=useState('');
- const session=useRef<AbortController|null>(null);
- const endpoint=recordingsPath(project.id);
-
+ const [recordings,setRecordings]=useState<EditorRecording[]|null>(null);
  useEffect(()=>{
   const controller=new AbortController();
-  fetch(endpoint,{cache:'no-store',signal:controller.signal,redirect:'error'}).then(async response=>{
+  fetch(recordingsPath(projectId),{cache:'no-store',signal:controller.signal,redirect:'error'}).then(async response=>{
    if(!response.ok)throw new Error('Aufnahmen sind nicht verfügbar.');
-   const {recordings:items}=await response.json() as {recordings:Recording[]};
-   if(controller.signal.aborted)return;
-   setRecordings(items);setRecordingId(items[0]?.id||'');
-  }).catch((failure)=>{if(!controller.signal.aborted){setRecordings([]);setError(failure.message);}});
+   const {recordings:items}=await response.json() as {recordings:EditorRecording[]};
+   if(!controller.signal.aborted)setRecordings(items);
+  }).catch(()=>{if(!controller.signal.aborted)setRecordings([]);});
   return()=>controller.abort();
- },[endpoint]);
+ },[projectId]);
+ const query=new URLSearchParams({format,...(recordingId?{recording:recordingId}:{})});
+ return <div className="vm-editor-project">
+  <label>Startformat <select value={format} onChange={event=>setFormat(event.target.value==='landscape'?'landscape':'vertical')}><option value="vertical">Hochformat 9:16</option><option value="landscape">Querformat 16:9</option></select></label>
+  {!!recordings?.length&&<label>Aufnahme <select value={recordingId} onChange={event=>setRecordingId(event.target.value)}><option value="">Ohne Aufnahme öffnen</option>{recordings.map(recording=><option key={recording.id} value={recording.id}>{date.format(new Date(recording.created_at))} · {recording.mime==='video/mp4'?'MP4':'WebM'}</option>)}</select></label>}
+  <a className="primary vm-editor-launch" href={`/editor/${encodeURIComponent(projectId)}?${query}`} target="_blank" rel="noopener noreferrer">Schnitt im neuen Tab öffnen</a>
+ </div>;
+}
+
+async function projectRecording(recording:EditorRecording,endpoint:string,signal:AbortSignal){
+ if(recording.size>1024**3||!['video/mp4','video/webm'].includes(recording.mime))throw new Error('Diese Aufnahme wird nicht unterstützt.');
+ const response=await fetch(endpoint+'/'+encodeURIComponent(recording.id),{signal,cache:'no-store',redirect:'error'});
+ if(!response.ok||response.headers.get('content-type')?.split(';')[0]!==recording.mime)throw new Error('Die Aufnahme konnte nicht geladen werden.');
+ const blob=await response.blob();
+ if(blob.size!==recording.size||signal.aborted)throw new Error('Die Aufnahme ist unvollständig.');
+ return new File([blob],`Aufnahme-${recording.id}.${recording.mime==='video/mp4'?'mp4':'webm'}`,{type:recording.mime});
+}
+
+export function Workspace({project,initialFormat,initialRecording}:{project:Pick<Project,'id'|'title'>;initialFormat:EditorFormat;initialRecording?:EditorRecording}){
+ const host=useRef<HTMLDivElement>(null),editor=useRef<Editor|null>(null);
+ const [active,setActive]=useState<EditorFormat|null>(initialFormat);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState('');
+ const endpoint=recordingsPath(project.id);
 
  useEffect(()=>{
   if(!active)return;
@@ -109,7 +122,7 @@ export function Workspace({project,initialFormat}:{project:Pick<Project,'id'|'ti
   const controller=new AbortController();
   const receipts=new WeakMap<Blob,string>(),saved=new WeakSet<Blob>();
   let release:(()=>void)|undefined;
-  session.current=controller;setLoading(true);setError('');
+  setLoading(true);setError('');
   const pending=oneAfterAnother(async()=>{
    if(controller.signal.aborted)return;
    release=await claimWorkspace(controller.signal);
@@ -127,46 +140,34 @@ export function Workspace({project,initialFormat}:{project:Pick<Project,'id'|'ti
     if(!response.ok||receipt?.id!==id||receipt?.projectId!==project.id||receipt?.sizeBytes!==blob.size)
      throw new Error(receipt?.error||'Der Server hat den Export nicht bestätigt.');
     saved.add(blob);
-    setStatus('Der Export liegt beim Skript. Die Originalaufnahme bleibt erhalten.');
+
    }});
    if(controller.signal.aborted){try{instance.destroy();}finally{release();}return;}
    editor.current=instance;setLoading(false);
+   if(initialRecording){
+    try{
+     const file=await projectRecording(initialRecording,endpoint,controller.signal);
+     if(!controller.signal.aborted)await instance.importRecording(file);
+    }catch(error){
+     if(!controller.signal.aborted)setError(error instanceof Error?error.message:'Import fehlgeschlagen.');
+    }
+   }
   });
   void pending.catch(failure=>{release?.();if(!controller.signal.aborted){setLoading(false);setError(failure instanceof Error?failure.message:'Der Editor konnte nicht gestartet werden.');setActive(null);}});
   return()=>{
    controller.abort();
    const instance=editor.current;
-   editor.current=null;session.current=null;
+   editor.current=null;
    if(instance)try{instance.destroy();}finally{release?.();}
   };
- },[active,endpoint,project.id,project.title]);
+ },[active,endpoint,initialRecording,project.id,project.title]);
 
- async function importRecording(){
-  const recording=recordings?.find(item=>item.id===recordingId);
-  const instance=editor.current;
-  const signal=session.current?.signal;
-  if(!recording||!instance||!signal||busy)return;
-  setBusy(true);setError('');setStatus('');
-  try{
-   if(recording.size>1024**3||!['video/mp4','video/webm'].includes(recording.mime))throw new Error('Diese Aufnahme wird nicht unterstützt.');
-   const response=await fetch(endpoint+'/'+encodeURIComponent(recording.id),{signal,cache:'no-store',redirect:'error'});
-   if(!response.ok||response.headers.get('content-type')?.split(';')[0]!==recording.mime)throw new Error('Die Aufnahme konnte nicht geladen werden.');
-   const blob=await response.blob();
-   if(blob.size!==recording.size||signal.aborted)throw new Error('Die Aufnahme ist unvollständig.');
-   await instance.importRecording(new File([blob],`Aufnahme-${recording.id}.${recording.mime==='video/mp4'?'mp4':'webm'}`,{type:recording.mime}));
-   if(!signal.aborted)setStatus('Aufnahme im Medienbereich. Ziehe sie auf die Timeline.');
-  }catch(failure){if(!signal.aborted)setError(failure instanceof Error?failure.message:'Import fehlgeschlagen.');}
-  finally{if(!signal.aborted)setBusy(false);}
- }
- return <>
-  <div className="vm-editor-project">
-   {!active&&<button className="primary" type="button" onClick={()=>setActive(initialFormat)}>Schnittplatz erneut öffnen</button>}
-   {active&&<><label>Aufnahme <select value={recordingId} disabled={!recordings?.length||busy} onChange={event=>setRecordingId(event.target.value)}>{!recordings?.length&&<option value="">{recordings?'Keine Aufnahme':'Wird geladen …'}</option>}{recordings?.map(recording=><option key={recording.id} value={recording.id}>{date.format(new Date(recording.created_at))} · {recording.mime==='video/mp4'?'MP4':'WebM'}</option>)}</select></label>
-    <button className="secondary-action" type="button" disabled={!recordingId||loading||busy} onClick={()=>void importRecording()}>{busy?'Wird übernommen …':'In Medien übernehmen'}</button></>}
-  </div>
-  {error&&<p role="alert" className="error">{error}</p>}
-  {status&&<p role="status">{status}</p>}
-  {loading&&<p role="status">Die Timeline wird geladen …</p>}
-  {active&&<div className="vm-freecut-scope" ref={host}/>}
- </>;
+ return <main className={standalone.shell} aria-label="FreeCut">
+  {active&&<div className={`vm-freecut-scope ${standalone.surface}`} ref={host}/>}
+  {loading&&<p className={standalone.start} role="status">FreeCut wird geladen …</p>}
+  {error&&<div className={standalone.notice} role="alert">
+   <span>{error}</span>
+   {!active?<button type="button" onClick={()=>setActive(initialFormat)}>Erneut versuchen</button>:<button type="button" onClick={()=>setError('')}>Schließen</button>}
+  </div>}
+ </main>;
 }

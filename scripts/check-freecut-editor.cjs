@@ -25,7 +25,7 @@ async function until(fn){for(let i=0;i<80;i++){try{const x=await fn();if(x)retur
   assert.ok(res.ok,'HTTP '+res.status+' '+await res.clone().text());return res;
  }
  const login=await call('/api/login',{password});cookie=login.headers.get('set-cookie').split(';',1)[0];
- const project=await(await call('/api/projects',{title:'FreeCut Kontrollskript',script:'Nur Testbild und Testton.',thumbnail:'',broll:[],sources:[]})).json();
+ const project=await(await call('/api/projects',{title:'Ein besonders langer Titel für den Test vom eigenständigen Schnittplatz',script:'Nur Testbild und Testton.',thumbnail:'',broll:[],sources:[]})).json();
  const fixture=join(data,'blue.mp4');
  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=blue:s=360x640:r=30','-f','lavfi','-i','sine=frequency=440','-t','1.5','-threads','1','-c:v','libx264','-c:a','aac','-movflags','+faststart',fixture]);
  const source=readFileSync(fixture), recording=randomUUID();
@@ -33,11 +33,12 @@ async function until(fn){for(let i=0;i<80;i++){try{const x=await fn();if(x)retur
  await call(endpoint,source,{'Content-Type':'video/mp4','X-Recording-Id':recording});
  browser=await chromium.launch({executablePath:process.env.EDITOR_TEST_CHROMIUM,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--single-process','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  console.log('Chromium gestartet.');
- const path='/editor/'+project.id+'?format=vertical';
+ const basePath='/editor/'+project.id+'?format=vertical';
+ const path=basePath+'&recording='+recording;
  const unauthenticated=await fetch(origin+path,{redirect:'manual'});
  assert.equal(unauthenticated.status,307);
  assert.ok(!((await unauthenticated.text()).includes(project.title)));
- const context=await browser.newContext({viewport:{width:1500,height:1010}});
+ const context=await browser.newContext({viewport:{width:1919,height:916}});
  const original=await context.newPage();
  const bad=[];
  const pivot=cookie.indexOf('=');
@@ -47,6 +48,7 @@ async function until(fn){for(let i=0;i<80;i++){try{const x=await fn();if(x)retur
  const nav=original.getByRole('navigation',{name:'Hauptnavigation'});
  await nav.getByRole('button',{name:'Videoeditor'}).click();
  await original.getByRole('combobox',{name:'Skript',exact:true}).selectOption(project.id);
+ await original.getByRole('combobox',{name:'Aufnahme',exact:true}).selectOption(recording);
  const href=original.getByRole('link',{name:'Schnitt im neuen Tab öffnen'});
  assert.equal(await href.getAttribute('href'),path);
  const [page]=await Promise.all([original.context().waitForEvent('page'),href.click()]);
@@ -61,14 +63,24 @@ async function until(fn){for(let i=0;i<80;i++){try{const x=await fn();if(x)retur
  assert.equal(new URL(page.url()).origin+new URL(page.url()).pathname+new URL(page.url()).search,origin+path);
  assert.equal(await page.evaluate(()=>window.opener),null);
  const editorBox=await edit.boundingBox();
- assert.ok(editorBox.width>=1400&&editorBox.height>=830,JSON.stringify(editorBox));
+ assert.ok(editorBox.x===0&&editorBox.y===0&&editorBox.width===1919&&editorBox.height===916,JSON.stringify(editorBox));
+ assert.equal(await page.title(),'FreeCut');
+ assert.ok(!(await page.locator('body').innerText()).includes('KONTRAKURS'));
+ assert.equal(await page.getByRole('combobox',{name:'Aufnahme',exact:true}).count(),0);
+ const projectHeading=edit.getByRole('heading',{name:project.title,exact:true});
+ const font=await projectHeading.evaluate(node=>parseFloat(getComputedStyle(node).fontSize));
+ assert.ok(font>=12&&font<=17, 'FreeCut title CSS leaked: '+font);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight),916);
+ console.log('FreeCut title size:',font,'viewport:',editorBox.width,editorBox.height);
+ const other=await(await call('/api/projects',{title:'Zweites Kontrollskript',script:'Nur Prüfdaten.',thumbnail:'',broll:[],sources:[]})).json();
+ const cross=await fetch(origin+'/editor/'+other.id+'?recording='+recording,{headers:{Cookie:cookie},redirect:'manual'});
+ assert.equal(cross.status,404);
+ assert.ok(!(await cross.text()).includes('Aufnahme-'+recording+'.mp4'));
  const second=await original.context().newPage();
  await second.goto(origin+path);
  await second.getByRole('alert').getByText(/schon in einem anderen Tab/).waitFor();
  assert.equal(await second.locator('.vm-freecut-scope [role=application]').count(),0);
  await second.close();
- await page.getByRole('button',{name:'In Medien übernehmen'}).click();
- await page.getByText('Aufnahme im Medienbereich. Ziehe sie auf die Timeline.').waitFor({timeout:20000});
  await edit.getByText('Aufnahme-'+recording+'.mp4',{exact:true}).first().waitFor({timeout:10000});
  const media=edit.locator('[draggable=true]').filter({hasText:'Aufnahme-'+recording+'.mp4'}).first();
  const track=edit.locator('[data-track-section-scroll="video"] [data-track-id][data-timeline-drop-target=true]').first();
@@ -111,7 +123,7 @@ async function until(fn){for(let i=0;i<80;i++){try{const x=await fn();if(x)retur
  await page.close();
  assert.ok(await nav.isVisible());
  const reopened=await original.context().newPage();
- await reopened.goto(origin+path);
+ await reopened.goto(origin+basePath);
  await reopened.locator('.vm-freecut-scope [role=application]').waitFor({timeout:20000});
  await reopened.locator('.vm-freecut-scope [role=application]').getByText('Aufnahme-'+recording+'.mp4',{exact:true}).first().waitFor();
  await reopened.close();

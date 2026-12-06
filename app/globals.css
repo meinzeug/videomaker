@@ -205,23 +205,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .vm-editor-project{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}
 .vm-editor-project label{display:grid;gap:6px;min-width:0}
 .vm-editor-project select{max-width:min(100%,36rem);padding:8px 12px;border:1px solid #444;border-radius:8px;background:#1a1b1e;color:inherit}
-.vm-freecut-scope{width:100%;height:max(620px,calc(100dvh - 260px));min-width:0;position:relative;isolation:isolate;border:1px solid #383838;border-radius:10px;overflow:hidden}
 
-/* Dedicated native editing tab. Keep the viewport for panels and timeline. */
+/* Dashboard control for opening the editor in its own tab. */
 .vm-editor-launch{text-decoration:none;min-height:40px}
-.vm-editor-full{display:flex;flex-direction:column;min-height:100dvh;padding:8px 12px 12px;gap:6px;max-width:none;min-width:0}
-.vm-editor-full-header{display:flex;align-items:center;gap:16px;min-width:0;border-bottom:1px solid #303033;padding:5px 0 8px}
-.vm-editor-full-header>div{min-width:0}
-.vm-editor-full-header p{margin:0;color:#a8a8ad;font-size:10px;font-weight:700;letter-spacing:.13em}
-.vm-editor-full-header h1{margin:2px 0 0;font-size:clamp(15px,2vw,20px);line-height:1.15;overflow-wrap:anywhere}
-.vm-editor-full-brand{font-size:14px;color:inherit;font-weight:850;letter-spacing:.03em;text-decoration:none;white-space:nowrap}
-.vm-editor-full-brand span{color:#ff7200}
-.vm-editor-full .vm-editor-project{margin:2px 0 4px;gap:8px;align-items:center}
-.vm-editor-full .vm-editor-project label{display:flex;align-items:center;flex-wrap:wrap}
-.vm-editor-full .vm-freecut-scope{height:max(400px,calc(100dvh - 118px));flex:1 0 auto;min-height:0;border-radius:6px}
-.vm-editor-full .vm-freecut-scope [role=application]{height:100%}
-@media(max-width:600px){
- .vm-editor-full{padding:6px}
- .vm-editor-full-header{gap:9px}
- .vm-editor-full .vm-freecut-scope{height:max(390px,calc(100dvh - 150px))}
-}
