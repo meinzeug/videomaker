@@ -24,7 +24,7 @@ test('default is autonomous and Kontrakurs commentary is optional',()=>{
  assert.equal(usesCustomScript(null),false);
  for(const scope of ['selected','web'])assert.equal(usesCustomScript(normalizeScriptOptions(options({mode:'standard',scope,tones:[],dramaturgy:'',instructions:''}))),false);
  assert.equal(usesCustomScript(normalizeScriptOptions(options({mode:'standard',tones:['frech'],dramaturgy:'',instructions:''}))),true);
- assert.match(KONTRAKURS_SCRIPT_SYSTEM,/Kontrakurs.*Orientierung/);assert.doesNotMatch(KONTRAKURS_SCRIPT_SYSTEM,/Du hast eine klare Meinung/);
+ assert.match(KONTRAKURS_SCRIPT_SYSTEM,/Kontrakurs.*trockener Ironie/);assert.doesNotMatch(KONTRAKURS_SCRIPT_SYSTEM,/Du hast eine klare Meinung/);
 });
 
 test('explicit tone and content mode are distinct from factual source constraints',()=>{

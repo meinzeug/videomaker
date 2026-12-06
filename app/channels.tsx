@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {ArrowLeft,MessageSquare,Pencil,Plus,Trash2} from 'lucide-react';
 import type {Channel} from '@/lib/channels';
 import {ChatModal} from './chat-panel';
+import {YouTubeConnection,youtubeMessage,type YoutubeReturn} from './youtube-connection';
 
 const labels:Record<string,string>={youtube:'YouTube',tiktok:'TikTok',instagram:'Instagram',facebook:'Facebook',other:'Andere'};
 const LIMIT=10000;
@@ -14,9 +15,10 @@ const filled=(text?:string)=>!!text&&text.trim().length>0;
 
 type View={mode:'list'}|{mode:'detail';id:string}|{mode:'edit';id:string|null};
 
-export function Channels({channels,onChanged}:{channels:Channel[];onChanged:()=>Promise<void>}) {
+export function Channels({channels,onChanged,youtubeReturn}:{channels:Channel[];onChanged:()=>Promise<void>;youtubeReturn?:YoutubeReturn|null}) {
  const [view,setView]=useState<View>({mode:'list'}),[error,setError]=useState('');
  const current=view.mode==='list'?null:channels.find(c=>c.id===(view as {id:string|null}).id)||null;
+ useEffect(()=>{if(youtubeReturn?.channelId&&channels.some(c=>c.id===youtubeReturn.channelId))setView({mode:'detail',id:youtubeReturn.channelId});},[youtubeReturn,channels]);
  useEffect(()=>{if(view.mode!=='list'&&(view as {id:string|null}).id&&!current)setView({mode:'list'});},[view,current]);
  async function remove(channel:Channel){
   if(!confirm(`Kanal „${channel.name}“ wirklich löschen?\n\nZuordnungen zu Skripten, gespeicherte Vorgaben und Chats dieses Kanals werden entfernt. Die Skripte selbst bleiben erhalten.`))return;
@@ -24,33 +26,36 @@ export function Channels({channels,onChanged}:{channels:Channel[];onChanged:()=>
   try{await json(`/api/channels/${channel.id}`,{method:'DELETE'});await onChanged();setView({mode:'list'});}catch(e){setError(e instanceof Error?e.message:'Kanal konnte nicht gelöscht werden.');}
  }
  if(view.mode==='edit')return <ChannelForm channel={current} onFieldSaved={onChanged} onCancel={()=>setView(current?{mode:'detail',id:current.id}:{mode:'list'})} onSaved={async id=>{await onChanged();setView({mode:'detail',id});}}/>;
- if(view.mode==='detail'&&current)return <ChannelDetail channel={current} error={error} onBack={()=>setView({mode:'list'})} onEdit={()=>setView({mode:'edit',id:current.id})} onDelete={()=>void remove(current)}/>;
+ if(view.mode==='detail'&&current)return <ChannelDetail channel={current} youtubeReturn={youtubeReturn} error={error} onBack={()=>setView({mode:'list'})} onEdit={()=>setView({mode:'edit',id:current.id})} onDelete={()=>void remove(current)}/>;
  return <>
   <div className="section-heading large"><div><p className="eyebrow">DEINE KANÄLE</p><h1>Ein Studio. Viele Kanäle<span>.</span></h1><p>Verwalte deine Kanäle samt dauerhaften Vorgaben für Dramaturgie und Skripte.</p></div><button className="primary" onClick={()=>setView({mode:'edit',id:null})}><Plus size={16}/> Kanal hinzufügen</button></div>
   {error&&<p role="alert" className="error">{error}</p>}
+  {youtubeReturn&&<p role="status" className="progress">{youtubeMessage(youtubeReturn.code)}</p>}
   <section className="panel channel-table-wrap" aria-label="Kanäle">
    {channels.length?<table className="channel-table"><thead><tr><th scope="col">Kanal</th><th scope="col">Plattform</th><th scope="col">Kennung</th><th scope="col">Skriptvorgaben</th><th scope="col">Angelegt</th><th scope="col"><span className="sr-only">Aktionen</span></th></tr></thead><tbody>
     {channels.map(channel=><tr key={channel.id} onClick={()=>setView({mode:'detail',id:channel.id})}>
      <td data-label="Kanal"><button type="button" className="channel-link" onClick={e=>{e.stopPropagation();setView({mode:'detail',id:channel.id});}}>{channel.name}</button></td>
-     <td data-label="Plattform">{platformName(channel)}</td>
+     <td data-label="Plattform">{platformName(channel)}{channel.platform==='youtube'&&<YouTubeConnection channelId={channel.id} compact/>}</td>
      <td data-label="Kennung">{channel.handle||<span className="muted">—</span>}</td>
      <td data-label="Skriptvorgaben"><span className={`channel-tag ${filled(channel.dramaturgy)?'on':''}`}>Dramaturgie</span> <span className={`channel-tag ${filled(channel.instructions)?'on':''}`}>Vorgaben</span></td>
      <td data-label="Angelegt">{day(channel.created_at)}</td>
      <td className="channel-actions"><button type="button" className="icon" aria-label={`${channel.name} bearbeiten`} title="Bearbeiten" onClick={e=>{e.stopPropagation();setView({mode:'edit',id:channel.id});}}><Pencil size={17}/></button><button type="button" className="icon danger" aria-label={`${channel.name} löschen`} title="Löschen" onClick={e=>{e.stopPropagation();void remove(channel);}}><Trash2 size={17}/></button></td>
     </tr>)}
    </tbody></table>:<div className="empty-news"><h3>Noch keine Kanäle</h3><p>Lege deinen ersten Kanal an, um Skripte zuzuordnen und Vorgaben zu speichern.</p><button className="text-button" onClick={()=>setView({mode:'edit',id:null})}>Kanal hinzufügen</button></div>}
-   <p className="muted">Die Kanalverwaltung speichert Zuordnungen und Vorgaben. Eine Verbindung zu Plattformkonten oder Veröffentlichung ist noch nicht eingerichtet.</p>
+   <p className="muted">Die Kanalverwaltung speichert Zuordnungen und Vorgaben. YouTube kann per Google im Lesemodus verbunden werden. Es wird nichts automatisch veröffentlicht.</p>
   </section>
  </>;
 }
 
-function ChannelDetail({channel,error,onBack,onEdit,onDelete}:{channel:Channel;error:string;onBack:()=>void;onEdit:()=>void;onDelete:()=>void}) {
+function ChannelDetail({channel,error,onBack,onEdit,onDelete,youtubeReturn}:{channel:Channel;youtubeReturn?:YoutubeReturn|null;error:string;onBack:()=>void;onEdit:()=>void;onDelete:()=>void}) {
  const block=(title:string,text?:string)=><section className="panel"><p className="eyebrow">{title}</p>{filled(text)?<p className="preline">{text}</p>:<p className="muted">Nicht festgelegt.</p>}<small className="muted">{(text||'').length.toLocaleString('de-DE')} / {LIMIT.toLocaleString('de-DE')} Zeichen</small></section>;
  return <>
   <button className="back" onClick={onBack}><ArrowLeft size={16}/> Alle Kanäle</button>
   <div className="detail-heading"><div><p className="eyebrow">KANAL / {platformName(channel).toUpperCase()}</p><h1>{channel.name}<span>.</span></h1></div><div className="heading-actions"><button className="secondary-action" onClick={onEdit}><Pencil size={16}/> Bearbeiten</button><button className="secondary-action danger" onClick={onDelete}><Trash2 size={16}/> Löschen</button></div></div>
   {error&&<p role="alert" className="error">{error}</p>}
   <section className="panel"><p className="eyebrow">EINSTELLUNGEN</p><dl className="channel-facts"><div><dt>Name</dt><dd>{channel.name}</dd></div><div><dt>Plattform</dt><dd>{platformName(channel)}</dd></div><div><dt>Kanalkennung</dt><dd>{channel.handle||'—'}</dd></div><div><dt>Angelegt am</dt><dd>{day(channel.created_at)}</dd></div></dl></section>
+  {youtubeReturn?.channelId===channel.id&&<p role="status" className="progress">{youtubeMessage(youtubeReturn.code)}</p>}
+  {channel.platform==='youtube'&&<YouTubeConnection channelId={channel.id} result={youtubeReturn}/>}
   <div className="detail-grid channel-guidelines">{block('SKRIPTE / DRAMATURGIE',channel.dramaturgy)}{block('SKRIPTE / SONSTIGE VORGABEN',channel.instructions)}</div>
   <p className="muted">Diese Vorgaben können beim Erstellen eines Skripts aus einem News-Paket automatisch angewendet werden.</p>
  </>;

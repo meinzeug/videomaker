@@ -113,7 +113,7 @@ export default function SocialStudio({projects,channels,initialProjectId,onOpenC
     <button type="button" aria-pressed={!archive} onClick={()=>changeView(false)}><Send size={17} aria-hidden="true"/> Planung</button>
     <button type="button" aria-pressed={archive} onClick={()=>changeView(true)}><Archive size={17} aria-hidden="true"/> Archiv</button>
    </div>
-   <p className={styles.boundary}><Info size={15} aria-hidden="true"/> Manuelle Veröffentlichung · keine Plattformkonten verbunden</p>
+   <p className={styles.boundary}><Info size={15} aria-hidden="true"/> Manuelle Veröffentlichung · kein automatischer Upload</p>
   </div>
 
   {!archive&&!loading&&!listError&&<dl className={styles.metrics} aria-label="Beiträge in der geladenen Planung">
