@@ -2,6 +2,7 @@ import type {FactSheet} from './fact-sheet.ts';
 import {canonicalSourceUrl} from './research.ts';
 import {quoteAttributions,speakerMatches} from './quote-speaker.ts';
 import {containsInternalResearchNote} from './script-internal-notes.ts';
+import {hasUnverifiedFederalCouncilDate,inconsistentVoteShare,usesDisputedVoteShare} from './editorial-checks.ts';
 
 
 export type GrokScript={titles:string[];script:string;thumbnail:string;broll:string[];pin_kommentar:string;hinweise_fuer_dennis:string[];quellen:string[];quellenbelege?:Array<{aussage:string;belege:Array<{text:string;quelle:string;ungeprueft?:boolean}>;ungeprueft:boolean}>};
@@ -24,6 +25,12 @@ export function parseGrokScript(text:string,truncated:boolean,facts:FactSheet,_c
  if(!pin)issues.push({code:'pin_kommentar',message:'Das Feld pin_kommentar muss ein nichtleerer String mit ein bis zwei Sätzen sein.'});
  if(!Array.isArray(data.quellen)||data.quellen.some(x=>typeof x!=='string'))issues.push({code:'quellen',message:'Das Feld quellen muss ein Array aus Strings im Format Quelle – URL sein.'});
  if(!Array.isArray(data.hinweise_fuer_dennis)||data.hinweise_fuer_dennis.some(x=>typeof x!=='string'))issues.push({code:'hinweise_fuer_dennis',message:'Das Feld hinweise_fuer_dennis muss ein Array aus Strings sein, auch bei nur einem Hinweis; wenn keine Hinweise vorliegen, verwende [].'});
+ if(facts.zitatSprecherpflicht){
+  const confirmedDates=facts.fakten.flatMap(fact=>fact.belege??[]);
+  const publicText=[script,...(titles??[]),thumbnail,pin];
+  if(publicText.some(part=>hasUnverifiedFederalCouncilDate(part,confirmedDates)||inconsistentVoteShare(part)||usesDisputedVoteShare(part,facts.disputedVoteShares??[])))
+   issues.push({code:'editorial_review',message:'Ein konkreter Bundesratstermin oder ein widersprüchlicher Stimmenanteil ist nicht ausreichend bestätigt. Den Originalentwurf bitte redaktionell prüfen.'});
+ }
  // Literal quotation marks and announced quotations are accepted only when the exact words were checked against a retrieved original.
  const pairs:Record<string,string>={'„':'“','“':'”','"':'"','»':'«','«':'»','‚':'‘'},closers=new Set(['”','‘']);
  // A literal source quotation may itself contain the surrounding quote marks.

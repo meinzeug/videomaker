@@ -1,10 +1,11 @@
 import {canonicalSourceUrl} from './research.ts';
 import {sourceConfirmsSpeaker} from './quote-speaker.ts';
+import {hasUnverifiedFederalCouncilDate,inconsistentVoteShare,disputedVoteShares,usesDisputedVoteShare} from './editorial-checks.ts';
 /** An AI-produced fact sheet is a draft, not a guarantee that sources are true. */
 type Evidence={text:string;quelle:string;ungeprueft?:boolean};
 type Fact={text:string;quellen:string[];belege?:Evidence[];ungeprueft?:boolean};
 type Quote={text:string;quelle:string;sprecher?:string;sprecherkontext?:string};
-export type FactSheet={fakten:Fact[];meinungen_dritter:Fact[];zitate:Quote[];unklar:string[];hinweise_fuer_dennis:string[];werktitel?:string[];zitatSprecherpflicht?:boolean};
+export type FactSheet={fakten:Fact[];meinungen_dritter:Fact[];zitate:Quote[];unklar:string[];hinweise_fuer_dennis:string[];werktitel?:string[];zitatSprecherpflicht?:boolean;disputedVoteShares?:number[]};
 const str=(x:unknown,max:number)=>typeof x==='string'?x.trim().slice(0,max):'';
 const obj=(x:unknown):Record<string,unknown>|null=>x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:null;
 
@@ -17,6 +18,7 @@ export function validateFactSheet(raw:unknown,sources:unknown,report:unknown,req
  for(const candidate of options?.scope==='selected'?[sources]:[sources,rep?.sources])if(Array.isArray(candidate))for(const entry of candidate){const url=canonicalSourceUrl(obj(entry)?.url);if(url)known.add(url);}
  const originals=new Map<string,string[]>(),fallbacks=new Map<string,string[]>();
  if(Array.isArray(rep?.source_excerpts))for(const entry of rep.source_excerpts){const e=obj(entry),url=canonicalSourceUrl(e?.url),text=str(e?.text,40000);if(!known.has(url)||!text)continue;if(e?.status==='retrieved')originals.set(url,[...(originals.get(url)||[]),text]);else if(e?.status==='unavailable'&&fallbackAllowed)fallbacks.set(url,[...(fallbacks.get(url)||[]),text]);}
+ const voteShares=requireEvidence?disputedVoteShares(rep?.findings):[];
  let omittedFacts=0,fallbackFacts=0;const rejectedFacts:string[]=[];
  const readFacts=(items:unknown[]):Fact[]=>items.slice(0,100).map(item=>{
   const f=obj(item),text=typeof f?.text==='string'?f.text.trim():'',refs=Array.isArray(f?.quellen)?[...new Set(f.quellen.map(canonicalSourceUrl).filter(x=>known.has(x)))].slice(0,6):[];
@@ -30,6 +32,7 @@ export function validateFactSheet(raw:unknown,sources:unknown,report:unknown,req
   }
   const genuine=evidence.filter(item=>!item.ungeprueft),accepted=genuine.length?genuine:evidence;
   if(!text||!refs.length||!accepted.length){if(text){omittedFacts++;rejectedFacts.push(`Nicht ausreichend belegt: ${text}`);}return null;}
+  if(hasUnverifiedFederalCouncilDate(text,genuine)||inconsistentVoteShare(text)||usesDisputedVoteShare(text,voteShares)){omittedFacts++;rejectedFacts.push('Amtlicher Termin oder Stimmenanteil nicht ausreichend bestätigt: '+text);return null;}
   // Quoted words inside a fact are not exempt from source checking just
   // because they were emitted outside the model's separate quotation list.
   const pairs=[...text.matchAll(/„([^“\r\n]+)“|"([^"\r\n]+)"|»([^«\r\n]+)«/gu)];
@@ -65,5 +68,5 @@ export function validateFactSheet(raw:unknown,sources:unknown,report:unknown,req
  if(requireEvidence)notes.push('Belegstellen sind exakte Texttreffer. Sie beweisen nicht automatisch, dass eine Aussage den Quellkontext richtig wiedergibt.');
  if(omitted)notes.push(`${omitted} Zitat(e) ohne überprüfbaren Originalwortlaut${requireEvidence?' oder eindeutige Sprecherstelle':''} wurden ausgelassen.`);
  if(!originals.size)notes.push('Für wörtliche Zitate liegt kein direkt abgerufener Originaltext vor; solche Zitate wurden nicht übernommen.');
- return {fakten:facts,meinungen_dritter:opinions,zitate:quotes,unklar:[...strings(data.unklar),...rejectedFacts],hinweise_fuer_dennis:notes,werktitel:[...works],...(requireEvidence?{zitatSprecherpflicht:true}:{})};
+ return {fakten:facts,meinungen_dritter:opinions,zitate:quotes,unklar:[...strings(data.unklar),...rejectedFacts],hinweise_fuer_dennis:notes,werktitel:[...works],...(requireEvidence?{zitatSprecherpflicht:true}:{}),...(voteShares.length?{disputedVoteShares:voteShares}:{})};
 }
