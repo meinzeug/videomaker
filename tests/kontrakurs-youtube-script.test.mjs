@@ -26,3 +26,12 @@ test('scopes to Kontrakurs on YouTube only',()=>{
  assert.equal(isKontrakursYouTube({name:'Zeitkante',platform:'youtube'}),false);
  assert.equal(isKontrakursYouTube(null),false);
 });
+
+test('live regression: drops repeated greeting and recognizes natural Like and bell variants',()=>{
+ const script='Die Wahl ist geheim. Die Nervosität nicht. Moin, hier ist Kontrakurs. Drei Sätze zur Einordnung. Moin, hier ist Kontrakurs – was findet ihr daran wichtig? Wenn ihr das seht, liked, abonniert und klickt die Glocke. Bis zum nächsten Mal.';
+ const result=finish(script);
+ assert.equal((result.match(/Moin, hier ist Kontrakurs/g)||[]).length,1);
+ assert.match(result,/Einordnung\. Was findet ihr daran wichtig\?/);
+ assert.match(result,/liked, abonniert und klickt die Glocke\.\s+Schreib deine Meinung in die Kommentare\. Bis zum nächsten Mal\.$/);
+ assert.equal(finish(result),result);
+});

@@ -320,7 +320,7 @@ test('Kontrakurs YouTube gets one opening and one full close even when the model
   const result=await runGrokFlow(db,claim,true,()=>{});
   const script=JSON.parse(result.responseText).script;
   assert.match(script,/^Abschnitt 1 enthält eine belegte Aussage\.\s+Moin, hier ist Kontrakurs\./);
-  assert.match(script,/Abschnitt 3 enthält eine belegte Aussage\.\s+Lass ein Like da, schreib deine Meinung in die Kommentare, abonniere Kontrakurs und aktiviere die Glocke\. Bis zum nächsten Mal\. Tschüss!$/);
+  assert.match(script,/Abschnitt 3 enthält eine belegte Aussage\.\s+Was ist für euch der entscheidende Punkt\? Lass ein Like da, schreib deine Meinung in die Kommentare, abonniere Kontrakurs und aktiviere die Glocke\. Bis zum nächsten Mal\. Tschüss!$/);
   assert.equal((script.match(/Moin, hier ist Kontrakurs/g)||[]).length,1);
   assert.equal(calls.length,4,'no additional paid model request');
   assert.match(calls[1].messages[1].content,/Aufhänger.*direkt danach.*Begrüßung/);
