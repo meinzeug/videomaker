@@ -57,7 +57,11 @@ test('autonomous and optional styles do not impose previous editorial limits',()
  }
  assert.match(AUTONOMOUS_SCRIPT_SYSTEM,/selbst über Länge, Aufbau und Formulierung/);
  assert.match(SOURCE_ONLY_SCRIPT_SYSTEM,/keine eigene Bewertung/);
- assert.match(KONTRAKURS_SCRIPT_SYSTEM,/Kontrakurs.*Orientierung/);
+ assert.match(KONTRAKURS_SCRIPT_SYSTEM,/Kontrakurs.*trockener Ironie/);
+ assert.match(KONTRAKURS_SCRIPT_SYSTEM,/belegte Widersprüche/);
+ assert.match(KONTRAKURS_SCRIPT_SYSTEM,/Tonalität hat Vorrang/);
+ assert.doesNotMatch(AUTONOMOUS_SCRIPT_SYSTEM,/trockener Ironie/);
+ assert.doesNotMatch(SOURCE_ONLY_SCRIPT_SYSTEM,/trockener Ironie/);
 });
 
 test('only specific internal source-process notes are rejected, not ordinary research or public documents',()=>{
