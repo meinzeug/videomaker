@@ -6,18 +6,18 @@ export function isKontrakursYouTube(channel:{name:string;platform:string}|null|u
 export function youtubeFramingDirection(first:boolean,last:boolean):string {
  const intro=first?'Starte mit einem kurzen thematischen Aufhänger (ein bis zwei kurze Sätze), direkt danach mit der gesprochenen Begrüßung Moin, hier ist Kontrakurs. Erst danach kommt die Einordnung.':'Setze ohne neue Begrüßung und ohne erneuten Aufhänger am vorherigen Teil an.';
  const outro=last?'Beende den Sprechertext selbst mit einer knappen thematischen Schlussfolgerung, einer konkreten Frage zum Thema mit Einladung zum Kommentieren, dann einem natürlichen Aufruf zum Liken, Abonnieren und Aktivieren der Glocke. Ganz zuletzt eine kurze hörbare Verabschiedung. Keine weiteren Absätze nach der Verabschiedung. Begrüße genau einmal am Anfang, nicht erneut im Fazit. Jede Aufforderung kommt höchstens einmal vor.':'Kein Fazit, keine Aufforderung zum Liken, Kommentieren oder Abonnieren und keine Verabschiedung in diesem Teil.';
- return `YouTube-Form für Kontrakurs: ${intro} ${outro} Verankere Pointe und Aussagen im Faktenblatt. Falls es um eine geheime Wahl geht: Sitze sind keine sicheren Stimmen. Aus Spekulationen werden weder Gewissheiten noch Drohungen, auch nicht im Titel oder Thumbnail. Stil, Länge und konkrete Formulierungen folgen dem Thema und den ausdrücklichen Nutzervorgaben.`;
+ return `YouTube-Form für Kontrakurs: ${intro} ${outro} Verankere Pointe und Aussagen im Faktenblatt. Gib Prognosen, Erwartungen und Beispiele ausdrücklich der jeweiligen Quelle zu; formuliere aus einer Möglichkeit kein Versprechen, auch nicht im Aufhänger. Falls es um eine geheime Wahl geht: Sitze sind keine sicheren Stimmen. Aus Spekulationen werden weder Gewissheiten noch Drohungen, auch nicht im Titel oder Thumbnail. Stil, Länge und konkrete Formulierungen folgen dem Thema und den ausdrücklichen Nutzervorgaben.`;
 }
 
 const greeting='Moin, hier ist Kontrakurs.';
 const brandedGreeting=/\b(?:Moin\s*[,!.]?\s*(?:hier ist|[Ww]illkommen bei)\s+Kontra[ -]?kurs|Willkommen bei Kontra[ -]?kurs)(?:[.!?]+|[ \t]*[–—-][ \t]*)/giu;
 const endingPatterns=[
- /\b(?:lik(?:e|en|t|ed|et)|daumen (?:hoch|nach oben))\b/iu,
+ /\b(?:lik(?:e|en|t|ed|et)|daumen (?:hoch|nach oben|da))\b/iu,
  /\b(?:komment(?:ar\w*|ier\w*))\b/iu,
  /\b(?:abonn\w*|abo)\b/iu,
  /\bglocke\b[^.!?\n]{0,60}\b(?:aktiv|klick|anklick)\w*|\b(?:aktiv|klick|anklick)\w*[^.!?\n]{0,60}\bglocke\b/iu,
 ];
-const goodbye=/(?:\b(?:tschüss|ciao|bis bald|bis zum nächsten mal)\b|\bmacht[’']?s gut\b|\bwir sehen uns (?:beim nächsten mal|im nächsten video)\b)[.!?]*$/iu;
+const goodbye=/(?:\b(?:tschüss|ciao|bis bald|bis dann|bis demnächst|bis zum nächsten mal)\b|\bmacht[’']?s gut\b|\bwir sehen uns (?:beim nächsten mal|im nächsten video)\b)[.!?]*$/iu;
 const noGreeting=/\b(?:ohne\s+(?:eine?\s+)?|kein(?:e|en|er)?\s+)(?:Begrüßung|Intro)\b/iu;
 const noOutro=/\b(?:ohne\s+(?:eine?\s+)?|kein(?:e|en|er)?\s+)(?:Verabschiedung|Outro|Abspann|CTA|Call.to.Action|Handlungsaufforderung)\b/iu;
 

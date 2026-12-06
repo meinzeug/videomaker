@@ -35,3 +35,11 @@ test('live regression: drops repeated greeting and recognizes natural Like and b
  assert.match(result,/liked, abonniert und klickt die Glocke\.\s+Schreib deine Meinung in die Kommentare\. Bis zum nächsten Mal\.$/);
  assert.equal(finish(result),result);
 });
+
+test('live regression: a Daumen da is a like and Bis dann remains the sole farewell',()=>{
+ const script='Ein Auftakt. Moin, hier ist Kontrakurs. Ein belegter Punkt. Wie seht ihr das? Lasst einen Daumen da, abonniert den Kanal und aktiviert die Glocke. Bis dann.';
+ const result=finish(script);
+ assert.match(result,/Lasst einen Daumen da, abonniert den Kanal und aktiviert die Glocke\.\s+Schreib deine Meinung in die Kommentare\. Bis dann\.$/);
+ assert.equal(result.includes('Like'),false);
+ assert.equal(finish(result),result);
+});
