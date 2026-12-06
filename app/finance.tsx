@@ -1,5 +1,7 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {ArrowDownLeft,ArrowUpRight,CalendarDays,FileText,Plus,Search,Settings2,Wallet,X} from 'lucide-react';
+import styles from './finance-workspace.module.css';
 import {parseEuroCents,parseFinanceSettings,validFinanceDocumentName,MAX_FINANCE_DOCUMENT_BYTES,type FinanceEntry,type FinanceDirection,type FinanceDocument,type FinanceSettingsDraft,type FinanceSettingsEvent} from '@/lib/finance';
 import type {Channel} from '@/lib/channels';
 import {listFinanceOutbox,removeConfirmedFinanceOutbox,saveFinanceOutbox,subscribeFinanceOutbox,type FinanceOutboxItem} from '@/lib/finance-outbox';
@@ -89,7 +91,39 @@ function FinanceReauthentication({onSuccess}:{onSuccess:()=>void}){
  </form>;
 }
 
-export default function Finance({channels,onGuardChange}:{channels:Channel[];onGuardChange?:(guarded:boolean)=>void}) {
+function FinanceDialog({title,blocked,onClose,children}:{title:string;blocked:boolean;onClose:()=>void;children:React.ReactNode}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{
+  const el=dialog.current;
+  el?.showModal();
+  return()=>{el?.close();};
+ },[]);
+ return <dialog ref={dialog} className={styles.dialog} aria-labelledby="finance-dialog-title" onCancel={event=>{event.preventDefault();if(!blocked)onClose();}}>
+  <header className={styles.dialogHeader}><div><p className="eyebrow">FINANZEN</p><h2 id="finance-dialog-title">{title}</h2></div><button type="button" className={styles.close} disabled={blocked} onClick={onClose} aria-label="Fenster schließen"><X size={20} aria-hidden="true"/></button></header>
+  <div className={styles.dialogBody}>{children}</div>
+ </dialog>;
+}
+
+type FinanceFilter='all'|FinanceDirection|'cancelled'|'missing';
+const filters:[FinanceFilter,string][]=[['all','Alle'],['income','Einnahmen'],['expense','Ausgaben'],['cancelled','Storniert'],['missing','Ohne Beleg']];
+type DocumentStatus=Record<string,'present'|'missing'|'unknown'>;
+const visibleMonth=(day:string)=>new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(`${day}-01T00:00:00Z`));
+
+export default function Finance({channels,onGuardChange,entryView='all'}:{channels:Channel[];onGuardChange?:(guarded:boolean)=>void;entryView?:'all'|'missing'}) {
+ const [filter,setFilter]=useState<FinanceFilter>(entryView);
+ const [search,setSearch]=useState(''),[monthFilter,setMonthFilter]=useState('');
+ const [panel,setPanel]=useState<'new'|'settings'|null>(null);
+ const [recentEntry,setRecentEntry]=useState('');
+ const [docStatus,setDocStatus]=useState<DocumentStatus>({});
+ const cachedReceipts=useRef<DocumentStatus>({});
+ const [verification,setVerification]=useState(0);
+ const updateReceiptStatus=useCallback((entryId:string,count:number)=>{
+  cachedReceipts.current={...cachedReceipts.current,[entryId]:count?'present':'missing'};
+  setDocStatus(cachedReceipts.current);
+ },[]);
+ const resetReceiptStatus=useCallback(()=>{
+  cachedReceipts.current={};setDocStatus({});setVerification(n=>n+1);
+ },[]);
  const [direction,setDirection]=useState<FinanceDirection>('income');
  const [occurredOn,setOccurredOn]=useState(localDate);
  const [amountText,setAmountText]=useState('');
@@ -134,8 +168,8 @@ export default function Finance({channels,onGuardChange}:{channels:Channel[];onG
    await executeFinanceOutbox({id:item.id,kind:'entry',createdAt:new Date().toISOString(),payload:{...item}});
    if(!mounted.current)return;
    uncertain.current=false;setNeedsLogin(false);setPending(null);
-   if(item.action==='entry'){setAmountText('');setDescription('');setCounterparty('');setReference('');setNotice('Eintrag gespeichert.');}
-   else {setReversing('');setReason('');setNotice('Stornierung gespeichert; der ursprüngliche Eintrag bleibt sichtbar.');}
+   if(item.action==='entry'){setPanel(null);setRecentEntry(item.id);setAmountText('');setDescription('');setCounterparty('');setReference('');setNotice('Eintrag gespeichert.');}
+   else {setRecentEntry('');setReversing('');setReason('');setNotice('Stornierung gespeichert; der ursprüngliche Eintrag bleibt sichtbar.');}
    try{await refresh();}catch{setListError('Gespeichert, aber die Liste konnte nicht aktualisiert werden.');}
   }catch(e){if(mounted.current){const failure=writeFailure(e,uncertain.current);if(failure.discard){setPending(null);setNeedsLogin(false);}else{uncertain.current=true;if(failure.reauth)setNeedsLogin(true);}setError(e instanceof OutboxError?e.message:failure.message);}}
   finally{inFlight.current=false;if(mounted.current){setBusy(false);guards.current.entry=uncertain.current;publishGuard();}}
@@ -157,45 +191,123 @@ export default function Finance({channels,onGuardChange}:{channels:Channel[];onG
  async function more(){if(nextBefore===null||loading)return;setLoading(true);try{await refresh(nextBefore);}catch(e){setListError(e instanceof Error?e.message:'Weitere Einträge konnten nicht geladen werden.');}finally{if(mounted.current)setLoading(false);}}
  async function reload(){if(loading)return;setLoading(true);try{await refresh();}catch(e){setListError(e instanceof Error?e.message:'Einträge konnten nicht geladen werden.');}finally{if(mounted.current)setLoading(false);}}
  const locked=busy||pending!==null||documentGuard||settingsGuard||!listReady||!!listError;
- return <>
-  <div className="section-heading large"><div><p className="eyebrow">FINANZEN / UG</p><h1>Einnahmen &amp; Ausgaben<span>.</span></h1><p>Vorläufige Erfassung deiner Agentur. Einträge bleiben nachvollziehbar und können mit Grund storniert werden.</p></div></div>
-  <FinanceOutbox disabled={busy||!!pending||documentGuard||settingsGuard} onGuardChange={updateOutboxGuard} onConfirmed={()=>{void refresh().catch(()=>setListError('Die Liste konnte nicht aktualisiert werden.'));}}/>
-  <FinanceSettings disabled={busy||!!pending||documentGuard} onGuardChange={updateSettingsGuard}/>
-  <section className="panel" style={{...section,maxWidth:760}} aria-label="Finanzeintrag erfassen">
-   <div><p className="eyebrow">NEUER EINTRAG</p><h2>Vorgang erfassen</h2></div>
-   <p className="muted">Nur EUR, ohne Steueraufteilung. Originaldateien kannst du nach dem Speichern einem Vorgang zuordnen. Dieser Bereich ersetzt noch keine vollständige Buchhaltung oder revisionssichere Belegablage.</p>
-   <form onSubmit={submit} style={{display:'grid',gap:14}}>
+ const dialogBlocked=busy||!!pending||documentGuard||settingsGuard;
+ const open=panel!==null||!!documentEntryId||!!reversing;
+ const openDocuments=(id:string)=>{setError('');setDocumentEntryId(id);};
+ const close=()=>{if(dialogBlocked)return;setPanel(null);setDocumentEntryId('');setReversing('');setReason('');setError('');};
+ const active=useMemo(()=>entries.filter(item=>item.kind==='entry'&&!item.reversed),[entries]);
+ const summary=useMemo(()=>active.reduce((count,item)=>({...count,[item.direction]:count[item.direction]+item.amountCents}),{income:0,expense:0}),[active]);
+ const monthOptions=[...new Set([...entries.map(item=>item.occurredOn.slice(0,7)),...(monthFilter?[monthFilter]:[])])].sort().reverse();
+ const textMatches=useMemo(()=>{
+  const pieces=search.trim().toLocaleLowerCase('de-DE').split(/\s+/).filter(Boolean);
+  return entries.filter(item=>(!monthFilter||item.occurredOn.startsWith(monthFilter))&&pieces.every(word=>
+   [item.description,item.counterparty,item.reference,item.channelName??'',date(item.occurredOn)].some(value=>value.toLocaleLowerCase('de-DE').includes(word))));
+ },[entries,search,monthFilter]);
+ const receiptCandidates=useMemo(()=>textMatches.filter(item=>item.kind==='entry'&&!item.reversed),[textMatches]);
+ // Only the opted-in view looks up receipt metadata. Bound simultaneous reads and cancel stale lookups.
+ useEffect(()=>{
+  if(filter!=='missing'||!listReady)return;
+  const controller=new AbortController();
+  const check=async()=>{
+   const candidates=receiptCandidates.filter(item=>!cachedReceipts.current[item.id]);
+   for(let i=0;i<candidates.length;i+=5){
+    const checked=await Promise.all(candidates.slice(i,i+5).map(async item=>{
+     try{
+      const response=await fetch(`/api/finance/${encodeURIComponent(item.id)}/documents`,{cache:'no-store',signal:controller.signal});
+      const data=await response.json();
+      return [item.id,response.ok&&Array.isArray(data.documents)?data.documents.length?'present':'missing':'unknown'] as const;
+     }catch{return [item.id,'unknown'] as const;}
+    }));
+    if(controller.signal.aborted)return;
+    // The currently open receipt dialog may have completed a newer read or upload.
+    cachedReceipts.current={...Object.fromEntries(checked),...cachedReceipts.current};
+    setDocStatus(cachedReceipts.current);
+   }
+  };
+  void check();
+  return()=>controller.abort();
+ },[filter,listReady,receiptCandidates,verification]);
+ const receiptUnchecked=receiptCandidates.filter(item=>!docStatus[item.id]).length;
+ const receiptUnknown=receiptCandidates.filter(item=>docStatus[item.id]==='unknown').length;
+ const filtered=textMatches.filter(item=>filter==='all'||(filter==='cancelled'?(item.kind==='reversal'||item.reversed):item.kind==='entry'&&!item.reversed&&(filter==='missing'?docStatus[item.id]==='missing':item.direction===filter)));
+ const selected=entries.find(item=>item.id===(reversing||documentEntryId));
+ const dialogTitle=panel==='new'?'Vorgang erfassen':panel==='settings'?'UG-Rahmendaten':reversing?'Eintrag stornieren':'Belege verwalten';
+
+ return <section className={styles.workspace} aria-labelledby="finance-title">
+  <header className={styles.hero}><div><p className="eyebrow">AGENTUR / FINANZEN</p><h1 id="finance-title">Finanzen<span>.</span></h1><p>Einnahmen, Ausgaben und Belege an einem Ort.</p></div><div className={styles.actions}>
+   <button type="button" className="secondary-action" disabled={dialogBlocked} onClick={()=>setPanel('settings')}><Settings2 size={16} aria-hidden="true"/> UG-Rahmendaten</button>
+   <button type="button" className="primary" disabled={locked} onClick={()=>{setError('');setPanel('new');}}><Plus size={18} aria-hidden="true"/> Vorgang erfassen</button>
+  </div></header>
+  <div className={styles.metrics} aria-label="Summen der geladenen aktiven Vorgänge">
+   <div><ArrowDownLeft aria-hidden="true" size={18}/><span>Einnahmen</span><strong>{listReady&&!listError?amount(summary.income):'–'}</strong></div>
+   <div><ArrowUpRight aria-hidden="true" size={18}/><span>Ausgaben</span><strong>{listReady&&!listError?amount(summary.expense):'–'}</strong></div>
+   <div><Wallet aria-hidden="true" size={18}/><span>Differenz</span><strong>{listReady&&!listError?amount(summary.income-summary.expense):'–'}</strong></div>
+  </div>
+  <p className={styles.hint}>{nextBefore!==null?'Summe der geladenen aktiven Vorgänge. Weitere Einträge sind verfügbar.':'Summe der aktiven Vorgänge, ohne Stornierungen.'} Kein Kontostand.</p>
+  <FinanceOutbox disabled={busy||!!pending||documentGuard||settingsGuard} onGuardChange={updateOutboxGuard} onConfirmed={()=>{resetReceiptStatus();void refresh().catch(()=>setListError('Die Liste konnte nicht aktualisiert werden.'));}}/>
+  {notice&&<div className={styles.notice} role="status"><span>{notice}</span>{recentEntry&&<button type="button" disabled={locked} className="secondary-action" onClick={()=>openDocuments(recentEntry)}><FileText size={16} aria-hidden="true"/> Beleg hinzufügen</button>}</div>}
+  <section className={styles.list} aria-label="Finanzeinträge">
+   <div className={styles.listHeader}>
+    <div><h2>Vorgänge</h2><p className={styles.hint}>Durchsuche und filtere die geladenen Vorgänge.</p></div>
+    <div role="group" aria-label="Vorgänge filtern" className={styles.filters}>
+     {filters.map(([id,label])=><button key={id} type="button" aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}</button>)}
+    </div>
+    <div className={styles.controls}>
+     <label><Search size={16} aria-hidden="true"/><input type="search" aria-label="Vorgänge suchen" placeholder="Beschreibung, Referenz oder Kanal" value={search} onChange={event=>setSearch(event.target.value)}/></label>
+     <label><CalendarDays size={16} aria-hidden="true"/><select aria-label="Zeitraum" value={monthFilter} onChange={event=>setMonthFilter(event.target.value)}><option value="">Alle Monate</option>{monthOptions.map(month=><option key={month} value={month}>{visibleMonth(month)}</option>)}</select></label>
+    </div>
+   </div>
+   {listError&&<div className={styles.notice} role="alert"><p>{listError}</p><button className="secondary-action" type="button" disabled={loading||documentGuard||settingsGuard||busy||!!pending} onClick={()=>void reload()}>Liste erneut laden</button></div>}
+   {filter==='missing'&&receiptUnchecked>0&&<p className={styles.listMessage} role="status">Belegstatus wird geprüft …</p>}
+   {filter==='missing'&&receiptUnknown>0&&<div className={styles.notice} role="status"><p>Bei {receiptUnknown} Vorgängen konnte der Belegstatus nicht geprüft werden.</p><button className="secondary-action" type="button" onClick={resetReceiptStatus}>Belegstatus erneut prüfen</button></div>}
+   {loading&&!entries.length?<p className={styles.listMessage} role="status">Einträge werden geladen …</p>:!listReady?null:
+    !filtered.length?(filter==='missing'&&receiptUnchecked>0?null:<div className={styles.empty}>
+     <Wallet size={28} aria-hidden="true"/><h3>{!entries.length?'Noch keine Vorgänge':filter==='missing'&&!receiptUnknown?'Keine geladenen Vorgänge ohne Beleg':'Keine passenden Vorgänge'}</h3>
+     <p>{!entries.length?'Erfasse eine Einnahme oder Ausgabe und füge bei Bedarf gleich den Beleg hinzu.':nextBefore!==null?'Lade weitere Einträge, um ältere Vorgänge zu prüfen.':'Passe die Filter oder den Suchbegriff an.'}</p>
+     {!entries.length&&<button className="secondary-action" type="button" disabled={locked} onClick={()=>{setError('');setPanel('new');}}><Plus size={16} aria-hidden="true"/> Ersten Vorgang erfassen</button>}
+    </div>):<ul className={styles.items}>{filtered.map(item=><li key={item.id} className={styles.item}>
+     <div className={styles.itemMain}><small>{date(item.occurredOn)} <span className={styles.badge}>{item.kind==='reversal'?'Stornobuchung':item.reversed?'Storniert':item.direction==='income'?'Einnahme':'Ausgabe'}</span></small>
+      <strong>{item.description}</strong>
+      <p className={styles.hint}>{[item.counterparty,item.channelName&&`${item.channelName} (${labels[item.channelPlatform||'']||item.channelPlatform})`,item.reference&&`Belegreferenz ${item.reference}`].filter(Boolean).join(' · ')}</p>
+      {item.kind==='reversal'&&<p className={styles.hint}>Stornogrund: {item.reversalReason}</p>}
+     </div>
+     <strong className={styles.amount}>{amount(item.amountCents)}</strong>
+     <div className={styles.rowActions}>
+      <button className="secondary-action" type="button" aria-haspopup="dialog" disabled={locked} onClick={()=>openDocuments(item.id)}><FileText size={15} aria-hidden="true"/> {filter==='missing'?'Beleg hinzufügen':'Belege'}</button>
+      {item.kind==='entry'&&!item.reversed&&<button className="secondary-action" type="button" aria-haspopup="dialog" disabled={locked} onClick={()=>{setError('');setReversing(item.id);setReason('');}}>Stornieren</button>}
+     </div>
+    </li>)}</ul>}
+   {nextBefore!==null&&<div className={styles.listFooter}><button className="secondary-action" type="button" disabled={loading||documentGuard||settingsGuard||busy||!!pending} onClick={()=>void more()}>{loading?'Lädt …':'Weitere Einträge laden'}</button></div>}
+  </section>
+  {open&&<FinanceDialog title={dialogTitle} blocked={dialogBlocked} onClose={close}>
+   {panel==='new'&&<><p className={styles.hint}>Beträge in EUR, ohne Steueraufteilung. Originaldateien kannst du im nächsten Schritt zuordnen. Diese Erfassung ersetzt keine vollständige Buchhaltung.</p>
+   <form onSubmit={submit} className={styles.form}>
     <label style={field}>Art<select style={input} value={direction} disabled={locked} onChange={e=>setDirection(e.target.value as FinanceDirection)}><option value="income">Einnahme</option><option value="expense">Ausgabe</option></select></label>
-    <label style={field}>Datum<input style={input} type="date" required value={occurredOn} disabled={locked} onChange={e=>setOccurredOn(e.target.value)}/></label>
-    <label style={field}>Betrag in EUR<input style={input} type="text" inputMode="decimal" required maxLength={12} value={amountText} placeholder="z. B. 120,50" disabled={locked} onChange={e=>setAmountText(e.target.value)}/></label>
+    <div className={styles.formPair}><label style={field}>Datum<input style={input} type="date" required value={occurredOn} disabled={locked} onChange={e=>setOccurredOn(e.target.value)}/></label>
+    <label style={field}>Betrag in EUR<input style={input} type="text" inputMode="decimal" required maxLength={12} value={amountText} placeholder="z. B. 120,50" disabled={locked} onChange={e=>setAmountText(e.target.value)}/></label></div>
     <label style={field}>Beschreibung<input style={input} required maxLength={250} value={description} disabled={locked} onChange={e=>setDescription(e.target.value)}/></label>
-    <label style={field}>Gegenpartei (optional)<input style={input} maxLength={160} value={counterparty} disabled={locked} onChange={e=>setCounterparty(e.target.value)}/></label>
+    <details className={styles.optional}><summary>Optionale Angaben: Gegenpartei, Referenz, Kanal</summary>    <label style={field}>Gegenpartei (optional)<input style={input} maxLength={160} value={counterparty} disabled={locked} onChange={e=>setCounterparty(e.target.value)}/></label>
     <label style={field}>Belegnummer / Referenz (optional)<input style={input} maxLength={160} value={reference} disabled={locked} onChange={e=>setReference(e.target.value)}/></label>
     <label style={field}>Kanal (optional)<select style={input} value={channelId} disabled={locked} onChange={e=>setChannelId(e.target.value)}><option value="">Keinem Kanal zuordnen</option>{channels.map(channel=><option key={channel.id} value={channel.id}>{channel.name} · {labels[channel.platform]||channel.platform}</option>)}</select></label>
+    </details>
     <button className="primary" disabled={locked} type="submit" style={{justifySelf:'start'}}>{busy&&pending?.action==='entry'?'Speichert …':'Eintrag speichern'}</button>
    </form>
+   </>}
+   {panel==='settings'&&<FinanceSettings disabled={busy||!!pending||documentGuard} onGuardChange={updateSettingsGuard}/>}
+   {documentEntryId&&<><strong>{selected?.description}</strong><FinanceDocuments key={documentEntryId} entryId={documentEntryId} disabled={busy||!!pending||settingsGuard||!listReady||!!listError} onGuardChange={updateDocumentGuard} onDocumentsLoaded={updateReceiptStatus}/></>}
+   {reversing&&<form className={styles.form} onSubmit={event=>{event.preventDefault();reverse(reversing);}}>
+    <p>Der ursprüngliche Eintrag bleibt erhalten{selected?`: ${selected.description} · ${amount(selected.amountCents)}`:'.'}</p>
+    <label style={field}>Stornogrund<input style={input} required maxLength={250} value={reason} disabled={locked} onChange={event=>setReason(event.target.value)}/></label>
+    <div className={styles.actions}><button className="primary" type="submit" disabled={locked}>Stornierung bestätigen</button><button className="secondary-action" type="button" disabled={dialogBlocked} onClick={close}>Abbrechen</button></div>
+   </form>}
    {pending&&<div role="status"><p>Der letzte Speichervorgang ist noch nicht bestätigt. Die gleichen Daten werden beim erneuten Versuch nicht doppelt angelegt.</p>{needsLogin?<FinanceReauthentication onSuccess={()=>{setNeedsLogin(false);setError('Anmeldung erneuert. Bitte denselben Vorgang erneut versuchen.');}}/>:<button className="secondary-action" type="button" disabled={busy} onClick={()=>void send(pending)}>Denselben Vorgang erneut versuchen</button>}</div>}
-   {error&&<p className="error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
-  </section>
-  <section className="panel" style={section} aria-label="Finanzeinträge">
-   <div><p className="eyebrow">VERLAUF</p><h2>Erfasste Vorgänge</h2></div>
-   {listError&&<div role="alert"><p>{listError}</p><button className="secondary-action" type="button" disabled={loading||documentGuard||settingsGuard||busy||!!pending} onClick={()=>void reload()}>Liste erneut laden</button></div>}
-   {loading&&!entries.length?<p>Einträge werden geladen …</p>:!listReady?null:!entries.length?<p>Noch keine Vorgänge erfasst.</p>:entries.map(item=><article key={item.id} style={{borderTop:'1px solid #333',padding:'16px 0',display:'grid',gap:6}}>
-    <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><strong>{item.kind==='reversal'?'Storno':item.direction==='income'?'Einnahme':'Ausgabe'} · {item.description}</strong><strong>{amount(item.amountCents)}</strong></div>
-    <p className="muted">{date(item.occurredOn)}{item.counterparty?` · ${item.counterparty}`:''}{item.channelName?` · ${item.channelName} (${labels[item.channelPlatform||'']||item.channelPlatform})`:''}{item.reference?` · Belegreferenz ${item.reference}`:''}</p>
-    <button className="secondary-action" type="button" disabled={locked} style={{justifySelf:'start'}} onClick={()=>setDocumentEntryId(current=>current===item.id?'':item.id)} aria-expanded={documentEntryId===item.id}>{documentEntryId===item.id?'Belege schließen':'Belege öffnen'}</button>
-    {documentEntryId===item.id&&<FinanceDocuments key={item.id} entryId={item.id} disabled={busy||!!pending||settingsGuard||!listReady||!!listError} onGuardChange={updateDocumentGuard}/>}
-    {item.kind==='reversal'?<p>Stornogrund: {item.reversalReason}</p>:item.reversed?<p>Storniert – ursprünglicher Eintrag bleibt erhalten.</p>:<>
-     {reversing===item.id?<div style={{display:'grid',gap:8,maxWidth:520}}><label style={field}>Stornogrund<input style={input} required maxLength={250} value={reason} disabled={locked} onChange={e=>setReason(e.target.value)}/></label><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary-action" type="button" disabled={locked} onClick={()=>reverse(item.id)}>Stornierung bestätigen</button><button className="secondary-action" type="button" disabled={locked} onClick={()=>{setReversing('');setReason('');}}>Abbrechen</button></div></div>:<button className="secondary-action" type="button" disabled={locked} style={{justifySelf:'start'}} onClick={()=>{setError('');setReversing(item.id);setReason('');}}>Stornieren</button>}
-    </>}
-   </article>)}
-   {nextBefore!==null&&<button className="secondary-action" type="button" disabled={loading||documentGuard||settingsGuard||busy||!!pending} onClick={()=>void more()}>{loading?'Lädt …':'Weitere Einträge laden'}</button>}
-  </section>
- </>;
+   {error&&<p className="error" role="alert">{error}</p>}
+  </FinanceDialog>}
+ </section>;
 }
 
 type PendingDocument={id:string;file:File};
-function FinanceDocuments({entryId,disabled,onGuardChange}:{entryId:string;disabled:boolean;onGuardChange:(guarded:boolean)=>void}){
+function FinanceDocuments({entryId,disabled,onGuardChange,onDocumentsLoaded}:{entryId:string;disabled:boolean;onGuardChange:(guarded:boolean)=>void;onDocumentsLoaded:(id:string,count:number)=>void}){
  const [documents,setDocuments]=useState<FinanceDocument[]>([]),[ready,setReady]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [file,setFile]=useState<File|null>(null),[pending,setPending]=useState<PendingDocument|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [needsLogin,setNeedsLogin]=useState(false);
@@ -205,8 +317,8 @@ function FinanceDocuments({entryId,disabled,onGuardChange}:{entryId:string;disab
  const load=useCallback(async()=>{
   const response=await fetch(url,{cache:'no-store'}),data=await response.json();
   if(!response.ok||!Array.isArray(data.documents))throw new Error(data.error||'Belege konnten nicht geladen werden.');
-  if(mounted.current){setDocuments(data.documents);setReady(true);}
- },[url]);
+  if(mounted.current){setDocuments(data.documents);setReady(true);onDocumentsLoaded(entryId,data.documents.length);}
+ },[url,entryId,onDocumentsLoaded]);
  useEffect(()=>{let active=true;setLoading(true);load().catch(e=>{if(active)setError(e instanceof Error?e.message:'Belege konnten nicht geladen werden.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[load]);
  async function reload(){if(loading)return;setLoading(true);setError('');try{await load();}catch(e){setReady(false);setError(e instanceof Error?e.message:'Belege konnten nicht geladen werden.');}finally{if(mounted.current)setLoading(false);}}
  function choose(event:React.ChangeEvent<HTMLInputElement>){
@@ -269,7 +381,7 @@ function FinanceSettings({disabled,onGuardChange}:{disabled:boolean;onGuardChang
  }
  const locked=disabled||busy||!!pending||!ready||!!listError;
  return <section className="panel" style={{...section,maxWidth:760}} aria-label="UG-Rahmendaten">
-  <details><summary style={{cursor:'pointer',fontSize:20,fontWeight:700}}>UG-Rahmendaten &amp; Verlauf</summary>
+  <div>
    <p className="muted" style={{margin:'12px 0'}}>Umsatzsteuer-Regelung und Geschäftsjahr werden nur als deine Angaben historisiert. Es erfolgen keine Steuerberechnung, Fristberechnung oder automatische Buchung. Die steuerliche Gültigkeit muss separat geprüft werden.</p>
    <form onSubmit={submit} style={{display:'grid',gap:12}}>
     <label style={field}>Gültig ab<input style={input} type="date" value={effectiveOn} required disabled={locked} onChange={e=>setEffectiveOn(e.target.value)}/></label>
@@ -285,6 +397,6 @@ function FinanceSettings({disabled,onGuardChange}:{disabled:boolean;onGuardChang
    {listError&&<div role="alert"><p>{listError}</p><button className="secondary-action" type="button" disabled={loading} onClick={()=>void reload()}>Verlauf erneut laden</button></div>}
    {loading&&!ready?<p>Lädt …</p>:!ready?null:events.length===0?<p>Noch keine Rahmendaten angegeben.</p>:events.map(item=><div key={item.id} style={{borderTop:'1px solid #333',padding:'12px 0',overflowWrap:'anywhere'}}><strong>Ab {date(item.effectiveOn)} · {item.taxRegime==='regular'?'Regelbesteuerung':'Kleinunternehmerregelung'}</strong><p>{item.fiscalMode==='calendar'?'Kalenderjahr':`Abweichendes Geschäftsjahr ab ${String(item.fiscalStartDay).padStart(2,'0')}.${String(item.fiscalStartMonth).padStart(2,'0')}.`}</p><p className="muted">{item.reason} · erfasst {new Date(item.createdAt).toLocaleString('de-DE')}</p></div>)}
    {nextBefore!==null&&<button className="secondary-action" type="button" disabled={loading} onClick={()=>void reload(nextBefore)}>Weitere Angaben laden</button>}
-  </details>
+  </div>
  </section>;
 }

@@ -1,0 +1,50 @@
+.workspace{display:grid;gap:14px;min-width:0}
+.hero{background:#171719;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:27px 30px}
+.hero h1{font-size:clamp(36px,4.2vw,60px)}
+.hero p:last-child{color:#c3bfc0;margin-top:12px}
+.actions,.rowActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.metrics>div{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;min-width:0;border:1px solid var(--line);background:#151618;border-radius:12px;padding:15px 16px}
+.metrics svg{color:#ff737a}
+.metrics span,.hint{color:#b4b1b8;font-size:12px}
+.metrics strong{grid-column:1/-1;font-size:clamp(17px,2.4vw,27px);line-height:1.15;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.list{border:1px solid var(--line);border-radius:16px;background:#151618;min-width:0;overflow:hidden}
+.listHeader{display:grid;gap:15px;padding:20px}
+.listHeader h2{margin-bottom:5px}
+.filters{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.filters button{border:1px solid transparent;color:#cbc9cd;background:transparent;border-radius:6px;padding:7px 12px;min-height:38px;white-space:nowrap}
+.filters button:hover{background:#222326;color:#fff}
+.filters button[aria-pressed=true]{color:#fff;background:#35262a;border-color:#78505a}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,220px);gap:10px}
+.controls label{display:flex;align-items:center;gap:8px;background:#101114;border:1px solid #49484d;border-radius:7px;min-width:0;padding:0 12px;color:#c5c3c6}
+.controls svg,.actions svg,.rowActions svg{flex:none}
+.controls :is(input,select){min-height:42px;width:100%;min-width:0;border:0;background:#101114;color:#eee;font:inherit}
+.items{list-style:none;padding:0;margin:0}
+.item{border-top:1px solid var(--line);padding:14px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(max-content,100px) minmax(max-content,auto);align-items:center;gap:12px}
+.item:hover{background:#191a1d}
+.itemMain{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.itemMain small{color:#b8b5bc;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{border-radius:100px;border:1px solid #48454c;background:#27262a;color:#e1dfe3;padding:2px 7px;font-size:10px}
+.amount{text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+.rowActions{justify-content:flex-end}
+.rowActions button{padding:9px 10px;min-height:38px}
+.empty,.listMessage,.listFooter{border-top:1px solid var(--line);padding:18px 20px}
+.empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:35px 20px}
+.empty svg{color:#ff737a}
+.empty p,.listMessage{color:#b6b3b9}
+.notice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 15px;border:1px solid #4d4149;border-radius:8px;background:#211b20}
+.list .notice{margin:0 20px 10px}
+.dialog{width:min(640px,calc(100vw - 28px));max-height:calc(100dvh - 28px);background:#19191d;color:#f5f4f4;border:1px solid #49474f;border-radius:14px;box-shadow:0 24px 80px #000b;padding:0;overflow:auto}
+.dialog::backdrop{background:#060607bd}
+.dialogHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 23px;border-bottom:1px solid #434147}
+.dialogHeader p{margin-bottom:5px!important}
+.close{display:grid;place-items:center;min-width:42px;min-height:42px;background:#27262c;border:1px solid #48454f;color:#f4f2f4;border-radius:8px}
+.dialogBody{padding:21px 23px;display:grid;gap:15px;overflow-wrap:anywhere}
+.dialogBody>section{margin:0;background:transparent;border:0;padding:0}
+.form{display:grid;gap:13px}
+.formPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.optional{padding:12px;border:1px solid #48454f;border-radius:8px}
+.optional summary{cursor:pointer}
+.optional label{margin-top:11px}
+@media(max-width:850px){.hero{align-items:flex-start;flex-direction:column;gap:15px}.item{grid-template-columns:minmax(0,1fr) auto}.rowActions{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:550px){.hero{padding:20px 16px}.actions{width:100%}.controls{grid-template-columns:1fr}.metrics{gap:5px}.metrics>div{padding:9px;gap:3px;grid-template-columns:1fr}.metrics svg{display:none}.metrics strong{font-size:15px}.listHeader,.item,.listMessage,.listFooter{padding:12px}.list .notice{margin:0 12px 10px}.dialogHeader,.dialogBody{padding:14px}.formPair{grid-template-columns:1fr}}

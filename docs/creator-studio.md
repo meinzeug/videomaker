@@ -11,3 +11,9 @@ Videomaker ist mit diesen Plattformkonten noch nicht verbunden. Ein gespeicherte
 1. Plattformkonten nach Anmeldung dem richtigen Kanal zuordnen und Verbindungszustand sichtbar machen.
 2. Beiträge mit plattformspezifischen Formaten, Vorschau, Freigabe und zentralem Veröffentlichungsstatus versehen. Technische API-Freigaben zuerst in einem Testkonto prüfen; bei nicht unterstützten Plattformen bleibt die manuelle Übergabe möglich.
 3. Belege aus Finanzen und Journal nachvollziehbar verknüpfen, Monatsprüfung und Export ergänzen. Zahlungsfreigaben und Erklärungen bleiben ein separater Schritt.
+
+## Der tägliche Einstieg
+
+In **Agenturübersicht → Was steht an?** zeigt das Studio Vorschläge aus den gespeicherten Daten: fällige Beiträge, Beleglücken, unvollständige Übergaben und Entwürfe. Der Monatsblick zeigt die Finanzsumme getrennt vom Journal. **So arbeitest du** erklärt den Ablauf Schritt für Schritt, ohne eine Zahlung, Buchung oder Veröffentlichung auszulösen.
+
+**Finanzen**, **Buchungsjournal** und **Social** beginnen bei den Arbeitslisten. Neue Vorgänge, Belege und Beitragsdetails öffnest du gezielt. Such- und Statusfilter durchsuchen den geladenen Ausschnitt; weitere Seiten lassen sich bei Bedarf nachladen. Eine soziale Planung ist weiterhin keine Veröffentlichung.
