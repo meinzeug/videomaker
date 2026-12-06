@@ -1,14 +1,14 @@
 # Videoeditor im Studio
 
-Videomaker bindet den Mehrspur-Editor aus [meinzeug/freecut](https://github.com/meinzeug/freecut) als JavaScript-Modul im vorhandenen Studio ein. Die Navigation bleibt im selben Dokument. Es gibt weder einen iframe noch eine separate FreeCut-Anmeldung, kein PWA-Setup und keinen FreeCut-Service-Worker.
+Videomaker bindet den Mehrspur-Editor aus [meinzeug/freecut](https://github.com/meinzeug/freecut) als JavaScript-Modul auf derselben Videomaker-Domain ein. Die Skriptauswahl bleibt im Dashboard; ein eigener Tab gibt dem Editor die volle Breite. Es gibt weder einen iframe noch eine separate FreeCut-Anmeldung, kein PWA-Setup und keinen FreeCut-Service-Worker.
 
 ## Aufnahme und Export
 
-1. Im Videoeditor ein Skript wählen, das Startformat wählen und den Schnitt öffnen. Das Format gilt für neu angelegte Schnittprojekte.
+1. Im Videoeditor ein Skript wählen, das Startformat wählen und „Schnitt im neuen Tab öffnen“ anklicken. Das Format gilt für neu angelegte Schnittprojekte.
 2. Eine Aufnahme des ausgewählten Skripts in den Medienbereich übernehmen und auf die Timeline ziehen. Die Aufnahme auf dem Server wird nicht verändert.
 3. MP4 oder WebM rendern. Mit „Beim Skript speichern“ wird der Export als neue Datei mit separater Aufnahme-ID beim selben Skript abgelegt. Es erfolgt keine Veröffentlichung.
 
-Schnitte und importierte Arbeitskopien speichert FreeCut in der privaten Ablage des jeweiligen Browserprofils (OPFS), getrennt von den auf dem Server gespeicherten Aufnahmen und Exporten. Browserdaten zu löschen kann den lokalen Schnitt löschen. Die Arbeitskopien werden nicht als Cloud-Projekte synchronisiert.
+Schnitte und importierte Arbeitskopien speichert FreeCut in der privaten Ablage des jeweiligen Browserprofils (OPFS), getrennt von den auf dem Server gespeicherten Aufnahmen und Exporten. Browserdaten zu löschen kann den lokalen Schnitt löschen. Der lokale Schnittplatz kann pro Browserprofil in einem Tab gleichzeitig geöffnet sein. Die Arbeitskopien werden nicht als Cloud-Projekte synchronisiert.
 
 ## Build und Updates
 
