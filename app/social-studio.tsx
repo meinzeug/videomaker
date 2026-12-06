@@ -1,4 +1,5 @@
 'use client';
+import {YouTubeUploadPanel} from './youtube-upload-panel';
 
 import {useEffect,useRef,useState,type FormEvent,type MouseEvent} from 'react';
 import {Archive, CalendarDays, ChevronRight, Clipboard, Download, FileText, Info, Plus, Search, Send, Video, X} from 'lucide-react';
@@ -185,6 +186,7 @@ export default function SocialStudio({projects,channels,initialProjectId,onOpenC
        {detail.targetAvailable&&detail.mediaAvailable&&detail.recordingId&&<a className="secondary-action" href={`/api/projects/${encodeURIComponent(detail.projectId)}/recordings/${encodeURIComponent(detail.recordingId)}?download=1`}><Download size={16} aria-hidden="true"/> MP4 laden</a>}</div>
       {insecureCopy&&<label>Beschreibung zum Kopieren<textarea readOnly rows={4} value={detail.caption} onFocus={event=>event.target.select()}/></label>}
      </section>
+     {detail.platform==='youtube'&&detail.state==='ready'&&detail.targetAvailable===1&&detail.mediaAvailable===1&&<YouTubeUploadPanel key={detail.id} id={detail.id} version={detail.version} channel={detail.channelName||'YouTube-Kanal'} />}
      {panelNotice&&<p role="status">{panelNotice}</p>}{panelError&&<p role="alert" className={styles.panelMessage}>{panelError}</p>}
     </div>
     {detail.state!=='archived'&&<footer className={styles.drawerFooter}><button type="button" className="secondary-action" disabled={saving} onClick={()=>void moveToArchive(detail)}><Archive size={16} aria-hidden="true"/> Archivieren</button><button type="button" className="primary" disabled={saving} onClick={()=>edit(detail)}><Video size={16} aria-hidden="true"/> Bearbeiten</button></footer>}

@@ -75,3 +75,39 @@ test('rejects scope expansion, wrong account, ambiguous channels, and disconnect
   }finally{db.close();}
  }
 });
+
+test('upload requires its own consent for the exact connected YouTube channel and preserves read credentials',async()=>{
+ const {YOUTUBE_UPLOAD_SCOPE,hasYouTubeUpload,uploadYouTubeAccess}=await import('../lib/youtube-oauth.ts');
+ const previous=process.env.VIDEOMAKER_YOUTUBE_UPLOAD;
+ const {db,id}=fixture();
+ const begin=(mode='read')=>{
+  const u=new URL(beginYouTube(db,id,session,cfg,clock(),allowed,mode));
+  return {u,p:consumeYouTube(db,u.searchParams.get('state'),session,clock(),allowed)};
+ };
+ try{
+  delete process.env.VIDEOMAKER_YOUTUBE_UPLOAD;
+  assert.throws(()=>begin('upload'),/not_configured/);
+  const initial=await connectYouTube(db,begin().p,'auth-code-fixture',cfg,allowed,provider().fn);
+  const stored=db.prepare('SELECT credential FROM youtube_connections').get().credential;
+  process.env.VIDEOMAKER_YOUTUBE_UPLOAD='1';
+  const combined=YOUTUBE_UPLOAD_SCOPE+' '+YOUTUBE_SCOPE;
+  const mock=provider({scope:combined});
+  const grant=begin('upload');
+  assert.equal(grant.u.searchParams.get('scope'),YOUTUBE_SCOPE+' '+YOUTUBE_UPLOAD_SCOPE);
+  await assert.rejects(connectYouTube(db,grant.p,'auth-code-fixture',cfg,allowed,provider({scope:combined,channels:[channel(yt2,'@studio')]}).fn),/channel_mismatch/);
+  assert.equal(hasYouTubeUpload(db,id),false);
+  await assert.rejects(connectYouTube(db,begin('upload').p,'auth-code-fixture',cfg,allowed,provider().fn),/failed/);
+  await connectYouTube(db,begin('upload').p,'auth-code-fixture',cfg,allowed,mock.fn);
+  assert.equal(hasYouTubeUpload(db,id),true);
+  assert.deepEqual(readYouTube(db,id),initial);
+  assert.equal(db.prepare('SELECT credential FROM youtube_connections').get().credential,stored);
+  assert.notEqual(db.prepare('SELECT credential FROM youtube_upload_connections').get().credential,stored);
+  assert.equal((await uploadYouTubeAccess(db,id,cfg,allowed,mock.fn)).identity.youtubeId,yt);
+  clearYouTube(db,id);
+  assert.equal(hasYouTubeUpload(db,id),false);
+ }finally{
+  db.close();
+  if(previous===undefined)delete process.env.VIDEOMAKER_YOUTUBE_UPLOAD;
+  else process.env.VIDEOMAKER_YOUTUBE_UPLOAD=previous;
+ }
+});

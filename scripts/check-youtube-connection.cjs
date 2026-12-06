@@ -61,6 +61,6 @@ let server,browser;
  await page.getByRole('button',{name:'Aus Videomaker trennen'}).click();
  await page.getByText('Verbindung aus dem Studio entfernt.',{exact:true}).waitFor();
  const status=await api('/api/channels/'+id+'/youtube',undefined,cookie,'GET');
- assert.deepEqual(await status.json(),{configured:true,connection:null});
+ assert.deepEqual(await status.json(),{configured:true,connection:null,uploadEnabled:false,uploadGranted:false});
  console.log('Read-only consent return through Strict cookie, exact channel identity, replay block, refresh and disconnect verified with mock Google.');
 })().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{await browser?.close();server?.kill();rmSync(data,{force:true,recursive:true});});

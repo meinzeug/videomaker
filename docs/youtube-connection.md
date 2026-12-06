@@ -17,3 +17,11 @@ Videomaker requests only read access. **Verbindung prüfen** uses the stored gra
 
 - [Google OAuth for web server applications](https://developers.google.com/identity/protocols/oauth2/web-server)
 - [YouTube API channels.list reference](https://developers.google.com/youtube/data/reference/rest/v3/channels/list)
+
+## Separater Upload aus der Social-Zentrale
+
+Die vorhandene Leseverbindung bleibt unverändert. `VIDEOMAKER_YOUTUBE_UPLOAD=1` schaltet die separate Einwilligung mit `youtube.readonly` und `youtube.upload` frei. Im Google-Projekt muss der Upload-Bereich für die App konfiguriert sein; der Kanalautor muss neu und ausdrücklich freigeben. Nur eine exakt passende, weiterhin verknüpfte YouTube-Kanal-ID darf die MP4 aus einem freigegebenen Social-Beitrag erhalten. Zugriffs- und Upload-Token werden getrennt gespeichert. Ohne Schalter bleiben alle Uploads deaktiviert.
+
+In der Social-Zentrale sind die Bestätigung des konkreten Zielkanals, Sichtbarkeit, Zielgruppe und Kennzeichnung von realistisch synthetischen Inhalten getrennt auswählbar. Kein automatischer Upload, kein geplanter Veröffentlichungslauf. Bei unklarem Resultat bleibt der Beitrag für einen zweiten API-Versuch gesperrt: zuerst in YouTube Studio prüfen. Die manuelle MP4-Übergabe bleibt verfügbar.
+
+Privat ist die Voreinstellung. Der Benutzer kann ausdrücklich „Nicht gelistet“ oder „Öffentlich“ wählen. Seit dem 2. November 2026 verlangt YouTube innerhalb des Standardkontingents kein separates Audit mehr für öffentliche oder nicht gelistete API-Uploads. Google-OAuth-Zustimmung, das Veröffentlichungsstadium des OAuth-Projekts und das Kontingent bleiben davon unabhängig. [Aktuelle YouTube-Dokumentation](https://developers.google.com/youtube/data/guides/quota_and_compliance_audits).

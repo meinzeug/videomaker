@@ -12,6 +12,6 @@ export async function POST(req:Request){
  const config=configuredYouTube();
  if(!config)return json({code:'not_configured'},503);
  const data=await req.json().catch(()=>({})),database=db(),session=await sessionValue();
- try{return json({url:beginYouTube(database,data?.channelId,session,config,Date.now(),()=>sessionAuthorized(database,session))});}
+ try{return json({url:beginYouTube(database,data?.channelId,session,config,Date.now(),()=>sessionAuthorized(database,session),data?.purpose==='upload'?'upload':'read')});}
  catch(e){return json({code:e instanceof YouTubeError?e.code:'failed'},409);}
 }

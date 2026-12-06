@@ -1,6 +1,6 @@
 import {authorized,sameOrigin,sessionAuthorized,sessionValue} from '@/lib/auth';
 import db from '@/lib/db';
-import {checkYouTube,clearYouTube,configuredYouTube,readYouTube,validStudioId,YouTubeError} from '@/lib/youtube-oauth';
+import {checkYouTube,clearYouTube,configuredYouTube,readYouTube,hasYouTubeUpload,youtubeUploadEnabled,validStudioId,YouTubeError} from '@/lib/youtube-oauth';
 import {NextResponse} from 'next/server';
 
 export const runtime='nodejs';
@@ -11,7 +11,7 @@ export async function GET(_req:Request,{params}:Context){
  if(!await authorized())return json({code:'expired'},401);
  const {id}=await params;
  if(!validStudioId(id))return json({code:'channel_missing'},404);
- try{return json({configured:!!configuredYouTube(),connection:readYouTube(db(),id)});}
+ try{const database=db();return json({configured:!!configuredYouTube(),connection:readYouTube(database,id),uploadEnabled:youtubeUploadEnabled(),uploadGranted:hasYouTubeUpload(database,id)});}
  catch{return json({code:'channel_missing'},404);}
 }
 export async function POST(req:Request,{params}:Context){
